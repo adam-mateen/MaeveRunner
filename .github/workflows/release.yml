@@ -45,13 +45,13 @@ jobs:
             echo "Missing KEYSTORE_BASE64 secret"
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
-          cat <<EOF > android/key.properties
-          storePassword=$KEYSTORE_PASSWORD
-          keyPassword=$KEY_PASSWORD
-          keyAlias=$KEY_ALIAS
-          storeFile=upload-keystore.jks
-          EOF
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > android/app/upload-keystore.jks
+          {
+            printf 'storePassword=%s\n' "$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')"
+            printf 'keyPassword=%s\n' "$(printf '%s' "$KEY_PASSWORD" | tr -d '\r\n')"
+            printf 'keyAlias=%s\n' "$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n')"
+            printf 'storeFile=upload-keystore.jks\n'
+          } > android/key.properties
 
       - name: Build Android App Bundle (AAB)
         run: flutter build appbundle --release
