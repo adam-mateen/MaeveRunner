@@ -71,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Maze Runner changes size and responds to D-pad taps', (
+  testWidgets('Maze Runner changes size, selects character, and supports drag', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MaeveRunnerApp());
@@ -82,10 +82,14 @@ void main() {
     await tester.tap(find.text('Medium (11x11)'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const Key('maze_char_paw')));
     await tester.tap(find.byKey(const Key('maze_hint_button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('maze_right_button')));
-    await tester.tap(find.byKey(const Key('maze_down_button')));
+
+    final canvas = find.byKey(const Key('maze_canvas_gesture'));
+    expect(canvas, findsOneWidget);
+    final topLeft = tester.getTopLeft(canvas);
+    await tester.dragFrom(topLeft + const Offset(16, 16), const Offset(40, 0));
     await tester.pumpAndSettle();
   });
 

@@ -1,9 +1,23 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../shared/widgets/celebration_dialog.dart';
 import '../../shared/widgets/game_scaffold.dart';
 import 'maze_logic.dart';
+
+class _RunnerCharacter {
+  const _RunnerCharacter({
+    required this.id,
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
+
+  final String id;
+  final String label;
+  final IconData icon;
+  final Color color;
+}
 
 class MazeScreen extends StatefulWidget {
   const MazeScreen({super.key});
@@ -13,14 +27,48 @@ class MazeScreen extends StatefulWidget {
 }
 
 class _MazeScreenState extends State<MazeScreen> {
+  static const List<_RunnerCharacter> _characters = [
+    _RunnerCharacter(
+      id: 'rocket',
+      label: 'Rocket',
+      icon: Icons.rocket_launch_rounded,
+      color: MaeveTheme.primary,
+    ),
+    _RunnerCharacter(
+      id: 'paw',
+      label: 'Puppy',
+      icon: Icons.pets_rounded,
+      color: MaeveTheme.purple,
+    ),
+    _RunnerCharacter(
+      id: 'star',
+      label: 'Star',
+      icon: Icons.star_rounded,
+      color: Color(0xFFFF9F1C),
+    ),
+    _RunnerCharacter(
+      id: 'car',
+      label: 'Car',
+      icon: Icons.directions_car_rounded,
+      color: MaeveTheme.blue,
+    ),
+    _RunnerCharacter(
+      id: 'flower',
+      label: 'Flower',
+      icon: Icons.local_florist_rounded,
+      color: Color(0xFFE84393),
+    ),
+  ];
+
   MazeDifficulty _difficulty = MazeDifficulty.small;
+  _RunnerCharacter _selectedCharacter = _characters.first;
   late MazeGrid _maze;
   late MazePoint _player;
   final Set<MazePoint> _trail = {};
   List<MazePoint> _hintPath = const [];
   int _moves = 0;
   bool _won = false;
-  Offset _dragAccum = Offset.zero;
+  bool _isDraggingRunner = false;
   final FocusNode _focusNode = FocusNode();
 
   @override
@@ -45,15 +93,12 @@ class _MazeScreenState extends State<MazeScreen> {
       _hintPath = const [];
       _moves = 0;
       _won = false;
-      _dragAccum = Offset.zero;
+      _isDraggingRunner = false;
     });
   }
 
-  void _move(MazeDirection dir) {
-    if (_won) return;
-    if (!_maze.canMove(_player, dir)) return;
-
-    final next = _maze.step(_player, dir);
+  void _advanceTo(MazePoint next) {
+    if (_won || next == _player) return;
     setState(() {
       _player = next;
       _trail.add(next);
@@ -84,6 +129,55 @@ class _MazeScreenState extends State<MazeScreen> {
           onPlayAgain: _newMaze,
         );
       });
+    }
+  }
+
+  void _move(MazeDirection dir) {
+    if (_won) return;
+    if (!_maze.canMove(_player, dir)) return;
+    _advanceTo(_maze.step(_player, dir));
+  }
+
+  MazePoint? _pointFromLocalOffset(Offset localPosition, Size canvasSize) {
+    if (canvasSize.width <= 0 || canvasSize.height <= 0) return null;
+    final col = (localPosition.dx / (canvasSize.width / _maze.cols))
+        .floor()
+        .clamp(0, _maze.cols - 1);
+    final row = (localPosition.dy / (canvasSize.height / _maze.rows))
+        .floor()
+        .clamp(0, _maze.rows - 1);
+    return MazePoint(row, col);
+  }
+
+  void _handleDragStart(Offset localPosition, Size canvasSize) {
+    if (_won) return;
+    final touched = _pointFromLocalOffset(localPosition, canvasSize);
+    if (touched == null) return;
+    final manhattan =
+        (touched.row - _player.row).abs() + (touched.col - _player.col).abs();
+    // Allow starting a drag directly on or right next to the runner.
+    _isDraggingRunner = manhattan <= 1;
+    if (_isDraggingRunner && touched != _player) {
+      _stepToward(touched);
+    }
+  }
+
+  void _handleDragUpdate(Offset localPosition, Size canvasSize) {
+    if (_won || !_isDraggingRunner) return;
+    final target = _pointFromLocalOffset(localPosition, canvasSize);
+    if (target == null || target == _player) return;
+    _stepToward(target);
+  }
+
+  void _stepToward(MazePoint target) {
+    final path = _maze.shortestPath(_player, target);
+    // Only follow short local paths (<= 4 cells) so the runner tracks the
+    // finger smoothly around corners without jumping across walls/corridors.
+    if (path.length >= 2 && path.length <= 5) {
+      for (var i = 1; i < path.length; i++) {
+        _advanceTo(path[i]);
+        if (_won) break;
+      }
     }
   }
 
@@ -154,67 +248,84 @@ class _MazeScreenState extends State<MazeScreen> {
               },
             ),
             const SizedBox(height: 8),
-            Chip(
-              avatar: const Icon(Icons.directions_run_rounded, size: 18),
-              label: Text('Steps: $_moves'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Chip(
+                  avatar: const Icon(Icons.directions_run_rounded, size: 18),
+                  label: Text('Steps: $_moves'),
+                ),
+                for (final character in _characters)
+                  _CharacterChip(
+                    character: character,
+                    selected: character.id == _selectedCharacter.id,
+                    onTap: () => setState(() => _selectedCharacter = character),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Drag your character to the star!',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Colors.black54,
+              ),
             ),
             const SizedBox(height: 8),
             Expanded(
               child: Center(
                 child: AspectRatio(
                   aspectRatio: 1,
-                  child: GestureDetector(
-                    onPanStart: (_) => _dragAccum = Offset.zero,
-                    onPanUpdate: (details) {
-                      _dragAccum += details.delta;
-                      const threshold = 24.0;
-                      if (_dragAccum.dx.abs() > _dragAccum.dy.abs()) {
-                        if (_dragAccum.dx > threshold) {
-                          _move(MazeDirection.right);
-                          _dragAccum = Offset.zero;
-                        } else if (_dragAccum.dx < -threshold) {
-                          _move(MazeDirection.left);
-                          _dragAccum = Offset.zero;
-                        }
-                      } else {
-                        if (_dragAccum.dy > threshold) {
-                          _move(MazeDirection.down);
-                          _dragAccum = Offset.zero;
-                        } else if (_dragAccum.dy < -threshold) {
-                          _move(MazeDirection.up);
-                          _dragAccum = Offset.zero;
-                        }
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 10,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: CustomPaint(
-                        painter: _MazePainter(
-                          maze: _maze,
-                          player: _player,
-                          trail: _trail,
-                          hintPath: _hintPath,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 10,
+                          offset: Offset(0, 4),
                         ),
-                      ),
+                      ],
+                    ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final canvasSize = Size(
+                          constraints.maxWidth,
+                          constraints.maxHeight,
+                        );
+                        return GestureDetector(
+                          key: const Key('maze_canvas_gesture'),
+                          behavior: HitTestBehavior.opaque,
+                          onPanStart: (details) =>
+                              _handleDragStart(details.localPosition, canvasSize),
+                          onPanUpdate: (details) =>
+                              _handleDragUpdate(details.localPosition, canvasSize),
+                          onPanEnd: (_) => _isDraggingRunner = false,
+                          onPanCancel: () => _isDraggingRunner = false,
+                          child: CustomPaint(
+                            size: canvasSize,
+                            painter: _MazePainter(
+                              maze: _maze,
+                              player: _player,
+                              character: _selectedCharacter,
+                              trail: _trail,
+                              hintPath: _hintPath,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            _MazeControls(onMove: _move),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
           ],
         ),
       ),
@@ -222,83 +333,41 @@ class _MazeScreenState extends State<MazeScreen> {
   }
 }
 
-class _MazeControls extends StatelessWidget {
-  const _MazeControls({required this.onMove});
-
-  final ValueChanged<MazeDirection> onMove;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _DirButton(
-          buttonKey: const Key('maze_up_button'),
-          icon: Icons.keyboard_arrow_up_rounded,
-          label: 'Up',
-          onPressed: () => onMove(MazeDirection.up),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _DirButton(
-              buttonKey: const Key('maze_left_button'),
-              icon: Icons.keyboard_arrow_left_rounded,
-              label: 'Left',
-              onPressed: () => onMove(MazeDirection.left),
-            ),
-            const SizedBox(width: 14),
-            _DirButton(
-              buttonKey: const Key('maze_down_button'),
-              icon: Icons.keyboard_arrow_down_rounded,
-              label: 'Down',
-              onPressed: () => onMove(MazeDirection.down),
-            ),
-            const SizedBox(width: 14),
-            _DirButton(
-              buttonKey: const Key('maze_right_button'),
-              icon: Icons.keyboard_arrow_right_rounded,
-              label: 'Right',
-              onPressed: () => onMove(MazeDirection.right),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _DirButton extends StatelessWidget {
-  const _DirButton({
-    required this.buttonKey,
-    required this.icon,
-    required this.label,
-    required this.onPressed,
+class _CharacterChip extends StatelessWidget {
+  const _CharacterChip({
+    required this.character,
+    required this.selected,
+    required this.onTap,
   });
 
-  final Key buttonKey;
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
+  final _RunnerCharacter character;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: label,
+      label: 'Select ${character.label}',
       button: true,
+      selected: selected,
       child: Material(
-        color: MaeveTheme.secondary,
-        borderRadius: BorderRadius.circular(18),
-        elevation: 2,
+        color: selected
+            ? character.color
+            : character.color.withValues(alpha: 0.14),
+        shape: const CircleBorder(),
+        elevation: selected ? 3 : 0,
         child: InkWell(
-          key: buttonKey,
-          borderRadius: BorderRadius.circular(18),
-          onTap: onPressed,
+          key: Key('maze_char_${character.id}'),
+          customBorder: const CircleBorder(),
+          onTap: onTap,
           child: SizedBox(
-            width: 58,
-            height: 48,
-            child: Icon(icon, color: Colors.white, size: 34),
+            width: 40,
+            height: 40,
+            child: Icon(
+              character.icon,
+              color: selected ? Colors.white : character.color,
+              size: 22,
+            ),
           ),
         ),
       ),
@@ -310,12 +379,14 @@ class _MazePainter extends CustomPainter {
   _MazePainter({
     required this.maze,
     required this.player,
+    required this.character,
     required this.trail,
     required this.hintPath,
   });
 
   final MazeGrid maze;
   final MazePoint player;
+  final _RunnerCharacter character;
   final Set<MazePoint> trail;
   final List<MazePoint> hintPath;
 
@@ -325,7 +396,7 @@ class _MazePainter extends CustomPainter {
     final cellH = size.height / maze.rows;
 
     final trailPaint = Paint()
-      ..color = MaeveTheme.secondary.withValues(alpha: 0.18);
+      ..color = character.color.withValues(alpha: 0.14);
     for (final pt in trail) {
       canvas.drawRect(
         Rect.fromLTWH(pt.col * cellW, pt.row * cellH, cellW, cellH),
@@ -358,15 +429,12 @@ class _MazePainter extends CustomPainter {
       (maze.goal.col + 0.5) * cellW,
       (maze.goal.row + 0.5) * cellH,
     );
-    canvas.drawCircle(
+    _paintIcon(
+      canvas,
+      Icons.star_rounded,
       goalCenter,
-      (cellW * 0.34).clamp(6.0, 22.0),
-      Paint()..color = MaeveTheme.sunny,
-    );
-    canvas.drawCircle(
-      goalCenter,
-      (cellW * 0.16).clamp(3.0, 10.0),
-      Paint()..color = MaeveTheme.primary,
+      (cellW * 0.72).clamp(14.0, 36.0),
+      const Color(0xFFFF9F1C),
     );
 
     // Draw walls.
@@ -403,20 +471,47 @@ class _MazePainter extends CustomPainter {
       }
     }
 
-    // Draw player runner.
+    // Draw selected character runner badge.
     final playerCenter = Offset(
       (player.col + 0.5) * cellW,
       (player.row + 0.5) * cellH,
     );
     canvas.drawCircle(
       playerCenter,
-      (cellW * 0.34).clamp(6.0, 22.0),
-      Paint()..color = MaeveTheme.primary,
+      (cellW * 0.40).clamp(8.0, 24.0),
+      Paint()..color = character.color,
     );
-    canvas.drawCircle(
+    _paintIcon(
+      canvas,
+      character.icon,
       playerCenter,
-      (cellW * 0.14).clamp(3.0, 9.0),
-      Paint()..color = Colors.white,
+      (cellW * 0.52).clamp(10.0, 26.0),
+      Colors.white,
+    );
+  }
+
+  void _paintIcon(
+    Canvas canvas,
+    IconData icon,
+    Offset center,
+    double size,
+    Color color,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(icon.codePoint),
+        style: TextStyle(
+          fontSize: size,
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+          color: color,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(
+      canvas,
+      center - Offset(painter.width / 2, painter.height / 2),
     );
   }
 
@@ -424,6 +519,7 @@ class _MazePainter extends CustomPainter {
   bool shouldRepaint(covariant _MazePainter oldDelegate) {
     return oldDelegate.player != player ||
         oldDelegate.maze != maze ||
+        oldDelegate.character.id != character.id ||
         oldDelegate.trail.length != trail.length ||
         oldDelegate.hintPath.length != hintPath.length;
   }
