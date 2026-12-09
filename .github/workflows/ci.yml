@@ -59,7 +59,7 @@ jobs:
 
       - name: Set up Gradle
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Build Android APK (release)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
