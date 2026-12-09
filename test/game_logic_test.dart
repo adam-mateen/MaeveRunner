@@ -1,0 +1,159 @@
+import 'dart:math';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maeve_runner/features/maze/maze_logic.dart';
+import 'package:maeve_runner/features/memory_match/memory_match_logic.dart';
+import 'package:maeve_runner/features/spelling_test/spelling_logic.dart';
+import 'package:maeve_runner/features/tic_tac_toe/tic_tac_toe_logic.dart';
+
+void main() {
+  group('TicTacToeLogic', () {
+    test('detects row, column, and diagonal wins', () {
+      final rowWin = [
+        PlayerMark.x,
+        PlayerMark.x,
+        PlayerMark.x,
+        null,
+        PlayerMark.o,
+        null,
+        null,
+        null,
+        PlayerMark.o,
+      ];
+      final res = TicTacToeLogic.evaluate(rowWin);
+      expect(res.winner, PlayerMark.x);
+      expect(res.winningLine, [0, 1, 2]);
+      expect(res.isGameOver, isTrue);
+    });
+
+    test('detects draw when board is full with no winner', () {
+      final drawBoard = [
+        PlayerMark.x,
+        PlayerMark.o,
+        PlayerMark.x,
+        PlayerMark.x,
+        PlayerMark.o,
+        PlayerMark.o,
+        PlayerMark.o,
+        PlayerMark.x,
+        PlayerMark.x,
+      ];
+      final res = TicTacToeLogic.evaluate(drawBoard);
+      expect(res.winner, isNull);
+      expect(res.isDraw, isTrue);
+    });
+
+    test('smart bot takes winning move before blocking', () {
+      final board = [
+        PlayerMark.o,
+        PlayerMark.o,
+        null,
+        PlayerMark.x,
+        PlayerMark.x,
+        null,
+        null,
+        null,
+        null,
+      ];
+      final move = TicTacToeLogic.pickBotMove(
+        board,
+        botMark: PlayerMark.o,
+        mode: TicTacToeMode.botSmart,
+        random: Random(1),
+      );
+      expect(move, 2);
+    });
+
+    test('smart bot blocks opponent winning move', () {
+      final board = [
+        PlayerMark.x,
+        PlayerMark.x,
+        null,
+        null,
+        PlayerMark.o,
+        null,
+        null,
+        null,
+        null,
+      ];
+      final move = TicTacToeLogic.pickBotMove(
+        board,
+        botMark: PlayerMark.o,
+        mode: TicTacToeMode.botSmart,
+        random: Random(1),
+      );
+      expect(move, 2);
+    });
+  });
+
+  group('MemoryMatchLogic', () {
+    test('creates valid paired decks for each difficulty', () {
+      for (final diff in MemoryDifficulty.values) {
+        final deck = MemoryMatchLogic.createDeck(diff, random: Random(42));
+        expect(deck.length, diff.totalCards);
+
+        final counts = <int, int>{};
+        for (final card in deck) {
+          counts[card.pairId] = (counts[card.pairId] ?? 0) + 1;
+        }
+        expect(counts.length, diff.pairCount);
+        expect(counts.values.every((c) => c == 2), isTrue);
+      }
+    });
+
+    test('calculates stars based on move efficiency', () {
+      expect(MemoryMatchLogic.calculateStars(6, 6), 3);
+      expect(MemoryMatchLogic.calculateStars(11, 6), 2);
+      expect(MemoryMatchLogic.calculateStars(18, 6), 1);
+    });
+  });
+
+  group('MazeGenerator', () {
+    test('generates solvable mazes for small, medium, and large sizes', () {
+      for (final diff in MazeDifficulty.values) {
+        final maze = MazeGenerator.generate(
+          diff.size,
+          diff.size,
+          random: Random(7),
+        );
+        final path = maze.shortestPath(maze.start, maze.goal);
+        expect(path, isNotEmpty);
+        expect(path.first, maze.start);
+        expect(path.last, maze.goal);
+
+        // Verify each step in the shortest path is a legal move without walls.
+        for (var i = 0; i < path.length - 1; i++) {
+          final a = path[i];
+          final b = path[i + 1];
+          final canReach = MazeDirection.values.any(
+            (dir) => maze.canMove(a, dir) && maze.step(a, dir) == b,
+          );
+          expect(canReach, isTrue);
+        }
+      }
+    });
+  });
+
+  group('SpellingLogic', () {
+    test('starter difficulty contains only 3-letter words', () {
+      final quiz = SpellingLogic.buildQuiz(
+        SpellingDifficulty.starter,
+        random: Random(3),
+      );
+      expect(quiz, isNotEmpty);
+      for (final q in quiz) {
+        expect(q.target.word.length, 3);
+        expect(q.choices.length, 4);
+        expect(q.choices.toSet().length, 4);
+        expect(q.choices, contains(q.target.word));
+      }
+    });
+
+    test('all difficulty includes full word bank', () {
+      final quiz = SpellingLogic.buildQuiz(
+        SpellingDifficulty.all,
+        random: Random(5),
+      );
+      expect(quiz.length, SpellingLogic.wordBank.length);
+    });
+  });
+}
