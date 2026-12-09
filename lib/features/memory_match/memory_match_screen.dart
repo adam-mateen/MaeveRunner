@@ -191,7 +191,6 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                 final cardHeight =
                     (constraints.maxHeight - (rows - 1) * spacing) / rows;
                 final aspectRatio = (cardWidth / cardHeight).clamp(0.72, 1.35);
-                final iconSize = cols >= 5 ? 28.0 : (rows >= 6 ? 32.0 : 38.0);
 
                 return Center(
                   child: GridView.builder(
@@ -219,7 +218,6 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                             showFront: showFront,
                             isMatched: card.isMatched,
                             symbol: sym,
-                            iconSize: iconSize,
                           ),
                         ),
                       );
@@ -240,13 +238,11 @@ class _FlipCardView extends StatelessWidget {
     required this.showFront,
     required this.isMatched,
     required this.symbol,
-    required this.iconSize,
   });
 
   final bool showFront;
   final bool isMatched;
   final _CardSymbol symbol;
-  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -296,11 +292,16 @@ class _FlipCardView extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Center(
-                      child: Icon(
-                        symbol.icon,
-                        color: symbol.color,
-                        size: iconSize,
+                    child: SizedBox.expand(
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: FittedBox(
+                          fit: BoxFit.contain,
+                          child: Icon(
+                            symbol.icon,
+                            color: symbol.color,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -324,11 +325,16 @@ class _FlipCardView extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: Center(
-                    child: Icon(
-                      Icons.auto_awesome_rounded,
-                      color: Colors.white.withValues(alpha: 0.85),
-                      size: iconSize * 0.78,
+                  child: SizedBox.expand(
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: Icon(
+                          Icons.auto_awesome_rounded,
+                          color: Colors.white.withValues(alpha: 0.88),
+                        ),
+                      ),
                     ),
                   ),
                 ),
