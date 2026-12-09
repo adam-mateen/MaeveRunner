@@ -1,10 +1,12 @@
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../../app/audio_service.dart';
-import '../../app/theme.dart';
 import '../../shared/widgets/celebration_dialog.dart';
 import '../../shared/widgets/game_scaffold.dart';
 import '../../shared/widgets/toy_button.dart';
 import 'spelling_logic.dart';
+
+enum _PipMood { curious, cheer, encourage }
 
 class SpellingTestScreen extends StatefulWidget {
   const SpellingTestScreen({super.key});
@@ -20,6 +22,7 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
   int _firstTryCorrect = 0;
   bool _hadWrongAttempt = false;
   bool _solvedCurrent = false;
+  _PipMood _pipMood = _PipMood.curious;
   final Set<String> _wrongSelections = {};
   String _feedback = 'Which word matches the picture?';
 
@@ -36,6 +39,7 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
       _firstTryCorrect = 0;
       _hadWrongAttempt = false;
       _solvedCurrent = false;
+      _pipMood = _PipMood.curious;
       _wrongSelections.clear();
       _feedback = 'Which word matches the picture?';
     });
@@ -49,19 +53,22 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
       AudioService.instance.playMatch();
       setState(() {
         _solvedCurrent = true;
+        _pipMood = _PipMood.cheer;
         if (!_hadWrongAttempt) {
           _firstTryCorrect++;
         }
         _feedback = 'Great job! That is ${question.target.word}!';
       });
 
-      Future<void>.delayed(const Duration(milliseconds: 700), () {
+      Future<void>.delayed(const Duration(milliseconds: 780), () {
         if (!mounted) return;
         if (_currentIndex + 1 < _questions.length) {
+          AudioService.instance.playFlip();
           setState(() {
             _currentIndex++;
             _hadWrongAttempt = false;
             _solvedCurrent = false;
+            _pipMood = _PipMood.curious;
             _wrongSelections.clear();
             _feedback = 'Which word matches the picture?';
           });
@@ -76,7 +83,7 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
             context: context,
             title: 'Spelling Star!',
             message: 'You got $_firstTryCorrect of $total on the first try!',
-            accentColor: MaeveTheme.blue,
+            accentColor: const Color(0xFF2E855B),
             stars: stars,
             onPlayAgain: _startQuiz,
           );
@@ -86,9 +93,21 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
       AudioService.instance.playWrong();
       setState(() {
         _hadWrongAttempt = true;
+        _pipMood = _PipMood.encourage;
         _wrongSelections.add(choice);
-        _feedback = 'Almost! Try another word.';
+        _feedback = 'Almost! Pip believes in you—try another word.';
       });
+    }
+  }
+
+  String get _pipAsset {
+    switch (_pipMood) {
+      case _PipMood.curious:
+        return 'assets/images/spelling_mascot/pip_curious.jpg';
+      case _PipMood.cheer:
+        return 'assets/images/spelling_mascot/pip_cheer.jpg';
+      case _PipMood.encourage:
+        return 'assets/images/spelling_mascot/pip_encourage.jpg';
     }
   }
 
@@ -98,7 +117,7 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
 
     return GameScaffold(
       title: 'Spelling Test',
-      accentColor: MaeveTheme.blue,
+      accentColor: const Color(0xFF2E855B),
       actions: [
         IconButton(
           key: const Key('spelling_reset_button'),
@@ -129,28 +148,28 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
           Row(
             children: [
               Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(
-                    value: (_currentIndex + 1) / _questions.length,
-                    minHeight: 12,
-                    backgroundColor: Colors.white,
-                    color: MaeveTheme.blue,
+                child: SizedBox(
+                  height: 22,
+                  child: CustomPaint(
+                    painter: _BloomingVinePainter(
+                      total: _questions.length,
+                      completed: _currentIndex + (_solvedCurrent ? 1 : 0),
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Text(
                 '${_currentIndex + 1} / ${_questions.length}',
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w900,
                   fontSize: 16,
-                  color: MaeveTheme.ink,
+                  color: Color(0xFF2D2640),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Expanded(
             child: Container(
               width: double.infinity,
@@ -158,34 +177,104 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Colors.white, Color(0xFFF1F7FF)],
+                  colors: [Color(0xFFFDF5E8), Color(0xFFF6E8D8)],
                 ),
                 borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: const Color(0xFF9BB89E),
+                  width: 2.5,
+                ),
                 boxShadow: const [
                   BoxShadow(
-                    color: Colors.black12,
+                    color: Color(0xFFD8C3AE),
                     offset: Offset(0, 6),
-                    blurRadius: 12,
                   ),
                 ],
               ),
-              padding: const EdgeInsets.all(18),
-              child: Center(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  child: Image.asset(
-                    question.target.imageAsset,
-                    key: ValueKey(question.target.word),
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) {
-                      return const Icon(
-                        Icons.image_rounded,
-                        size: 96,
-                        color: MaeveTheme.blue,
-                      );
-                    },
+              padding: const EdgeInsets.all(14),
+              child: Stack(
+                children: [
+                  Center(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 320),
+                      transitionBuilder: (child, animation) {
+                        return ScaleTransition(
+                          scale: CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOutBack,
+                          ),
+                          child: FadeTransition(opacity: animation, child: child),
+                        );
+                      },
+                      child: Container(
+                        key: ValueKey(question.target.word),
+                        width: 148,
+                        height: 148,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFFDF9),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFE9B949),
+                            width: 4,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x33D8C3AE),
+                              blurRadius: 10,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Image.asset(
+                          question.target.imageAsset,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.image_rounded,
+                            size: 80,
+                            color: Color(0xFF2E855B),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  Positioned(
+                    right: 4,
+                    top: 4,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: Container(
+                        key: ValueKey(_pipMood),
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFF9BB89E),
+                            width: 2.5,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Colors.black12,
+                              blurRadius: 6,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(
+                            _pipAsset,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.pets_rounded,
+                              color: Color(0xFF2E855B),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -195,9 +284,11 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
             key: const Key('spelling_feedback_text'),
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 18,
+              fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: _solvedCurrent ? MaeveTheme.green : MaeveTheme.ink,
+              color: _solvedCurrent
+                  ? const Color(0xFF2E855B)
+                  : const Color(0xFF2D2640),
             ),
           ),
           const SizedBox(height: 12),
@@ -211,7 +302,7 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
                   for (final choice in question.choices)
                     SizedBox(
                       width: buttonWidth,
-                      height: 62,
+                      height: 60,
                       child: _ChoiceButton(
                         word: choice,
                         isCorrect:
@@ -229,6 +320,49 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
       ),
     );
   }
+}
+
+class _BloomingVinePainter extends CustomPainter {
+  const _BloomingVinePainter({required this.total, required this.completed});
+
+  final int total;
+  final int completed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cy = size.height / 2;
+    canvas.drawLine(
+      Offset(8, cy),
+      Offset(size.width - 8, cy),
+      Paint()
+        ..color = const Color(0xFF9BB89E)
+        ..strokeWidth = 3.5
+        ..strokeCap = StrokeCap.round,
+    );
+    final count = math.max(total, 1);
+    for (var i = 0; i < count; i++) {
+      final t = count == 1 ? 0.5 : i / (count - 1);
+      final x = 8 + t * (size.width - 16);
+      final bloomed = i < completed;
+      canvas.drawCircle(
+        Offset(x, cy),
+        bloomed ? 5.0 : 3.2,
+        Paint()
+          ..color = bloomed ? const Color(0xFFE9B949) : const Color(0xFFDDE6DC),
+      );
+      if (bloomed) {
+        canvas.drawCircle(
+          Offset(x, cy),
+          2.2,
+          Paint()..color = const Color(0xFF2E855B),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BloomingVinePainter oldDelegate) =>
+      oldDelegate.completed != completed || oldDelegate.total != total;
 }
 
 class _ChoiceButton extends StatelessWidget {
@@ -249,30 +383,38 @@ class _ChoiceButton extends StatelessWidget {
     final Color cardColor;
     final Color textColor;
     if (isCorrect) {
-      cardColor = MaeveTheme.green;
+      cardColor = const Color(0xFF2E855B);
       textColor = Colors.white;
     } else if (isWrong) {
-      cardColor = const Color(0xFFDDE1E8);
-      textColor = Colors.black45;
+      cardColor = const Color(0xFFF8E6E0);
+      textColor = const Color(0xFF7D6761);
     } else {
-      cardColor = MaeveTheme.blue;
-      textColor = Colors.white;
+      cardColor = const Color(0xFFFFFDF7);
+      textColor = const Color(0xFF2D2640);
     }
 
-    return ToyCard(
-      tapKey: Key('spelling_choice_$word'),
-      color: cardColor,
-      borderRadius: 20,
-      depth: isWrong ? 1 : 5,
-      onTap: isWrong ? null : onPressed,
-      child: Center(
-        child: Text(
-          word,
-          style: TextStyle(
-            color: textColor,
-            fontSize: 22,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.5,
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: isWrong ? 1.0 : 0.0),
+      duration: const Duration(milliseconds: 280),
+      builder: (context, wiggle, child) {
+        final dx = isWrong ? math.sin(wiggle * math.pi * 4) * 5.0 : 0.0;
+        return Transform.translate(offset: Offset(dx, 0), child: child);
+      },
+      child: ToyCard(
+        tapKey: Key('spelling_choice_$word'),
+        color: cardColor,
+        borderRadius: 20,
+        depth: isWrong ? 1 : 5,
+        onTap: isWrong ? null : onPressed,
+        child: Center(
+          child: Text(
+            word,
+            style: TextStyle(
+              color: textColor,
+              fontSize: 21,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.4,
+            ),
           ),
         ),
       ),

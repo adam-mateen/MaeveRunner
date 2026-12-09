@@ -15,6 +15,7 @@ class _GameItem {
     required this.icon,
     required this.color,
     required this.builder,
+    this.badgeAsset,
   });
 
   final Key cardKey;
@@ -23,6 +24,7 @@ class _GameItem {
   final IconData icon;
   final Color color;
   final WidgetBuilder builder;
+  final String? badgeAsset;
 }
 
 /// Main game hub for MaeveRunner, responsive across phones and tablets.
@@ -33,33 +35,36 @@ class HomeScreen extends StatelessWidget {
     _GameItem(
       cardKey: const Key('game_card_tic_tac_toe'),
       title: 'Tic-Tac-Toe',
-      subtitle: 'Play vs Bot or a Friend',
+      subtitle: 'Bunny vs. Bear Picnic',
       icon: Icons.grid_3x3_rounded,
-      color: MaeveTheme.primary,
+      color: const Color(0xFFFF5D8F),
+      badgeAsset: 'assets/images/ttt/bunny_x.jpg',
       builder: (_) => const TicTacToeScreen(),
     ),
     _GameItem(
       cardKey: const Key('game_card_memory_match'),
       title: 'Memory Match',
-      subtitle: 'Flip & Find Pairs',
+      subtitle: 'Enchanted Sticker Tin',
       icon: Icons.style_rounded,
-      color: MaeveTheme.purple,
+      color: const Color(0xFF8B5CF6),
+      badgeAsset: 'assets/images/memory/unicorn.png',
       builder: (_) => const MemoryMatchScreen(),
     ),
     _GameItem(
       cardKey: const Key('game_card_maze'),
       title: 'Maze Runner',
-      subtitle: 'Find the Way Out',
+      subtitle: 'Secret Garden Quest',
       icon: Icons.route_rounded,
-      color: MaeveTheme.secondary,
+      color: const Color(0xFF3D7A5A),
       builder: (_) => const MazeScreen(),
     ),
     _GameItem(
       cardKey: const Key('game_card_spelling'),
       title: 'Spelling Test',
-      subtitle: 'Match Picture & Word',
+      subtitle: "Pip's Word Storybook",
       icon: Icons.abc_rounded,
-      color: MaeveTheme.blue,
+      color: const Color(0xFF4D96FF),
+      badgeAsset: 'assets/images/spelling_mascot/pip_curious.jpg',
       builder: (_) => const SpellingTestScreen(),
     ),
   ];
@@ -206,19 +211,33 @@ class _GameHubCard extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
+            padding: EdgeInsets.all(game.badgeAsset != null ? 5 : 0),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.25),
+              color: Colors.white.withValues(alpha: 0.92),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.35),
-                width: 1.5,
+                color: Colors.white,
+                width: 2,
               ),
             ),
-            child: Icon(
-              game.icon,
-              color: Colors.white,
-              size: 38,
-            ),
+            child: game.badgeAsset != null
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.asset(
+                      game.badgeAsset!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Icon(
+                        game.icon,
+                        color: game.color,
+                        size: 36,
+                      ),
+                    ),
+                  )
+                : Icon(
+                    game.icon,
+                    color: game.color,
+                    size: 38,
+                  ),
           ),
           const SizedBox(width: 16),
           Expanded(

@@ -63,6 +63,9 @@ flutter:
 
   assets:
     - assets/images/spelling/
+    - assets/images/spelling_mascot/
+    - assets/images/ttt/
+    - assets/images/memory/
     - assets/audio/music/
     - assets/audio/sfx/
 

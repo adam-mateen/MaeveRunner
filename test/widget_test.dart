@@ -46,7 +46,7 @@ void main() {
     await tester.tap(find.byKey(const Key('ttt_cell_4')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('ttt_cell_2')));
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
     expect(find.text('Player X Wins!'), findsOneWidget);

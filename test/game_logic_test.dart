@@ -168,8 +168,8 @@ void main() {
     });
   });
 
-  group('Audio assets', () {
-    test('all music and 8-bit SFX assets exist on disk', () {
+  group('Audio and artwork assets', () {
+    test('all music, 8-bit SFX, and custom artwork assets exist on disk', () {
       const assets = [
         'assets/audio/music/town_theme.mp3',
         'assets/audio/music/it_takes_a_hero.mp3',
@@ -181,9 +181,30 @@ void main() {
         'assets/audio/sfx/step.wav',
         'assets/audio/sfx/wrong.wav',
         'assets/audio/sfx/win.wav',
+        'assets/images/ttt/bunny_x.jpg',
+        'assets/images/ttt/bear_o.jpg',
+        'assets/images/ttt/bear_think.jpg',
+        'assets/images/spelling_mascot/pip_curious.jpg',
+        'assets/images/spelling_mascot/pip_cheer.jpg',
+        'assets/images/spelling_mascot/pip_encourage.jpg',
+        'assets/images/memory/unicorn.png',
+        'assets/images/memory/butterfly.png',
+        'assets/images/memory/cupcake.png',
+        'assets/images/memory/strawberry.png',
+        'assets/images/memory/rainbow.png',
+        'assets/images/memory/rocket.png',
+        'assets/images/memory/crown.png',
+        'assets/images/memory/teddy.png',
+        'assets/images/memory/bunny.png',
+        'assets/images/memory/shell.png',
+        'assets/images/memory/ladybug.png',
+        'assets/images/memory/star.png',
+        'assets/images/memory/owl.png',
+        'assets/images/memory/blossom.png',
+        'assets/images/memory/donut.png',
       ];
       for (final path in assets) {
-        expect(File(path).existsSync(), isTrue, reason: 'Missing audio: $path');
+        expect(File(path).existsSync(), isTrue, reason: 'Missing asset: $path');
       }
     });
   });

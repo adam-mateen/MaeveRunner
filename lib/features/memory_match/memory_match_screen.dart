@@ -7,10 +7,10 @@ import '../../shared/widgets/celebration_dialog.dart';
 import '../../shared/widgets/game_scaffold.dart';
 import 'memory_match_logic.dart';
 
-class _CardSymbol {
-  const _CardSymbol(this.icon, this.color, this.label);
-  final IconData icon;
-  final Color color;
+class _StickerSymbol {
+  const _StickerSymbol(this.assetPath, this.accentColor, this.label);
+  final String assetPath;
+  final Color accentColor;
   final String label;
 }
 
@@ -22,22 +22,22 @@ class MemoryMatchScreen extends StatefulWidget {
 }
 
 class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
-  static const List<_CardSymbol> _symbols = [
-    _CardSymbol(Icons.pets_rounded, Color(0xFFFF6B6B), 'Paw'),
-    _CardSymbol(Icons.wb_sunny_rounded, Color(0xFFFF9F1C), 'Sun'),
-    _CardSymbol(Icons.star_rounded, Color(0xFF845EC2), 'Star'),
-    _CardSymbol(Icons.favorite_rounded, Color(0xFFE84393), 'Heart'),
-    _CardSymbol(Icons.rocket_launch_rounded, Color(0xFF4D96FF), 'Rocket'),
-    _CardSymbol(Icons.local_florist_rounded, Color(0xFF2EC4B6), 'Flower'),
-    _CardSymbol(Icons.music_note_rounded, Color(0xFF00B894), 'Music'),
-    _CardSymbol(Icons.cake_rounded, Color(0xFFFF7675), 'Cake'),
-    _CardSymbol(Icons.directions_car_rounded, Color(0xFF0984E3), 'Car'),
-    _CardSymbol(Icons.ac_unit_rounded, Color(0xFF00CEC9), 'Snowflake'),
-    _CardSymbol(Icons.bolt_rounded, Color(0xFFF39C12), 'Lightning'),
-    _CardSymbol(Icons.bedtime_rounded, Color(0xFF6C5CE7), 'Moon'),
-    _CardSymbol(Icons.anchor_rounded, Color(0xFF2D3436), 'Anchor'),
-    _CardSymbol(Icons.bug_report_rounded, Color(0xFF27AE60), 'Bug'),
-    _CardSymbol(Icons.sports_soccer_rounded, Color(0xFFD63031), 'Soccer'),
+  static const List<_StickerSymbol> _stickers = [
+    _StickerSymbol('assets/images/memory/unicorn.png', Color(0xFFEC4899), 'Unicorn'),
+    _StickerSymbol('assets/images/memory/butterfly.png', Color(0xFF8B5CF6), 'Butterfly'),
+    _StickerSymbol('assets/images/memory/cupcake.png', Color(0xFFFF6B6B), 'Cupcake'),
+    _StickerSymbol('assets/images/memory/strawberry.png', Color(0xFFE11D48), 'Strawberry'),
+    _StickerSymbol('assets/images/memory/rainbow.png', Color(0xFF0EA5E9), 'Rainbow'),
+    _StickerSymbol('assets/images/memory/rocket.png', Color(0xFF3B82F6), 'Rocket'),
+    _StickerSymbol('assets/images/memory/crown.png', Color(0xFFF59E0B), 'Crown'),
+    _StickerSymbol('assets/images/memory/teddy.png', Color(0xFFD97706), 'Teddy'),
+    _StickerSymbol('assets/images/memory/bunny.png', Color(0xFFF472B6), 'Bunny'),
+    _StickerSymbol('assets/images/memory/shell.png', Color(0xFF14B8A6), 'Shell'),
+    _StickerSymbol('assets/images/memory/ladybug.png', Color(0xFFEF4444), 'Ladybug'),
+    _StickerSymbol('assets/images/memory/star.png', Color(0xFFEAB308), 'Star'),
+    _StickerSymbol('assets/images/memory/owl.png', Color(0xFF7C3AED), 'Owl'),
+    _StickerSymbol('assets/images/memory/blossom.png', Color(0xFFFB7185), 'Blossom'),
+    _StickerSymbol('assets/images/memory/donut.png', Color(0xFFEC4899), 'Donut'),
   ];
 
   MemoryDifficulty _difficulty = MemoryDifficulty.easy;
@@ -46,6 +46,8 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   bool _isChecking = false;
   int _moves = 0;
   int _matches = 0;
+  int _streak = 0;
+  final Set<int> _wigglingIndices = {};
   Timer? _flipBackTimer;
 
   @override
@@ -68,6 +70,8 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
       _isChecking = false;
       _moves = 0;
       _matches = 0;
+      _streak = 0;
+      _wigglingIndices.clear();
     });
   }
 
@@ -96,6 +100,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
         _cards[firstIdx] = _cards[firstIdx].copyWith(isMatched: true);
         _cards[index] = _cards[index].copyWith(isMatched: true);
         _matches++;
+        _streak++;
       });
 
       if (_matches == _difficulty.pairCount) {
@@ -103,26 +108,33 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
           _moves,
           _difficulty.pairCount,
         );
-        Future<void>.delayed(const Duration(milliseconds: 300), () {
+        Future<void>.delayed(const Duration(milliseconds: 350), () {
           if (!mounted) return;
           showCelebrationDialog(
             context: context,
             title: 'You Matched All Pairs!',
             message: 'Finished in $_moves moves!',
-            accentColor: MaeveTheme.purple,
+            accentColor: const Color(0xFF8B5CF6),
             stars: stars,
             onPlayAgain: _startNewGame,
           );
         });
       }
     } else {
-      setState(() => _isChecking = true);
+      setState(() {
+        _isChecking = true;
+        _streak = 0;
+        _wigglingIndices
+          ..clear()
+          ..addAll([firstIdx, index]);
+      });
       _flipBackTimer = Timer(const Duration(milliseconds: 700), () {
         if (!mounted) return;
         AudioService.instance.playWrong();
         setState(() {
           _cards[firstIdx] = _cards[firstIdx].copyWith(isFaceUp: false);
           _cards[index] = _cards[index].copyWith(isFaceUp: false);
+          _wigglingIndices.clear();
           _isChecking = false;
         });
       });
@@ -133,7 +145,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   Widget build(BuildContext context) {
     return GameScaffold(
       title: 'Memory Match',
-      accentColor: MaeveTheme.purple,
+      accentColor: const Color(0xFF8B5CF6),
       actions: [
         IconButton(
           key: const Key('memory_reset_button'),
@@ -177,54 +189,86 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                 avatar: const Icon(Icons.check_circle_rounded, size: 18),
                 label: Text('Pairs: $_matches / ${_difficulty.pairCount}'),
               ),
+              if (_streak >= 2)
+                Chip(
+                  backgroundColor: MaeveTheme.sunny,
+                  avatar: const Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 18,
+                    color: MaeveTheme.ink,
+                  ),
+                  label: Text(
+                    'x$_streak Streak!',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: MaeveTheme.ink,
+                    ),
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final cols = _difficulty.cols;
-                final rows = _difficulty.rows;
-                const spacing = 8.0;
-                final cardWidth =
-                    (constraints.maxWidth - (cols - 1) * spacing) / cols;
-                final cardHeight =
-                    (constraints.maxHeight - (rows - 1) * spacing) / rows;
-                final aspectRatio = (cardWidth / cardHeight).clamp(0.72, 1.35);
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFFFF3F6), Color(0xFFEDE7FF)],
+                ),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(
+                  color: const Color(0xFFF7D6E0),
+                  width: 2,
+                ),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final cols = _difficulty.cols;
+                  final rows = _difficulty.rows;
+                  const spacing = 8.0;
+                  final cardWidth =
+                      (constraints.maxWidth - (cols - 1) * spacing) / cols;
+                  final cardHeight =
+                      (constraints.maxHeight - (rows - 1) * spacing) / rows;
+                  final aspectRatio = (cardWidth / cardHeight).clamp(0.72, 1.35);
 
-                return Center(
-                  child: GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _cards.length,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: cols,
-                      crossAxisSpacing: spacing,
-                      mainAxisSpacing: spacing,
-                      childAspectRatio: aspectRatio,
-                    ),
-                    itemBuilder: (context, index) {
-                      final card = _cards[index];
-                      final sym = _symbols[card.pairId % _symbols.length];
-                      final showFront = card.isFaceUp || card.isMatched;
+                  return Center(
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _cards.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: cols,
+                        crossAxisSpacing: spacing,
+                        mainAxisSpacing: spacing,
+                        childAspectRatio: aspectRatio,
+                      ),
+                      itemBuilder: (context, index) {
+                        final card = _cards[index];
+                        final sym = _stickers[card.pairId % _stickers.length];
+                        final showFront = card.isFaceUp || card.isMatched;
 
-                      return Semantics(
-                        label: showFront ? sym.label : 'Hidden card',
-                        button: true,
-                        child: GestureDetector(
-                          key: Key('memory_card_$index'),
-                          onTap: () => _onCardTap(index),
-                          child: _FlipCardView(
-                            showFront: showFront,
-                            isMatched: card.isMatched,
-                            symbol: sym,
+                        return Semantics(
+                          label: showFront ? sym.label : 'Hidden card',
+                          button: true,
+                          child: GestureDetector(
+                            key: Key('memory_card_$index'),
+                            onTap: () => _onCardTap(index),
+                            child: _StickerFlipCard(
+                              showFront: showFront,
+                              isMatched: card.isMatched,
+                              isWiggling: _wigglingIndices.contains(index),
+                              sticker: sym,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ],
@@ -233,113 +277,169 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   }
 }
 
-class _FlipCardView extends StatelessWidget {
-  const _FlipCardView({
+class _StickerFlipCard extends StatelessWidget {
+  const _StickerFlipCard({
     required this.showFront,
     required this.isMatched,
-    required this.symbol,
+    required this.isWiggling,
+    required this.sticker,
   });
 
   final bool showFront;
   final bool isMatched;
-  final _CardSymbol symbol;
+  final bool isWiggling;
+  final _StickerSymbol sticker;
 
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: showFront ? 1.0 : 0.0),
+      tween: Tween<double>(end: isWiggling ? 1.0 : 0.0),
       duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutBack,
-      builder: (context, value, _) {
-        final angle = value * math.pi;
-        final isFrontSide = angle >= math.pi / 2;
-        final transform = Matrix4.identity()
-          ..setEntry(3, 2, 0.0015)
-          ..rotateY(angle);
+      builder: (context, wiggle, child) {
+        final dx = isWiggling ? math.sin(wiggle * math.pi * 4) * 5.0 : 0.0;
+        return Transform.translate(offset: Offset(dx, 0), child: child);
+      },
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(end: showFront ? 1.0 : 0.0),
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutBack,
+        builder: (context, value, _) {
+          final angle = value * math.pi;
+          final isFrontSide = angle >= math.pi / 2;
+          final transform = Matrix4.identity()
+            ..setEntry(3, 2, 0.0015)
+            ..rotateY(angle);
 
-        return Transform(
-          alignment: Alignment.center,
-          transform: transform,
-          child: isFrontSide
-              ? Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.diagonal3Values(-1.0, 1.0, 1.0),
-                  child: Container(
+          return Transform(
+            alignment: Alignment.center,
+            transform: transform,
+            child: isFrontSide
+                ? Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.diagonal3Values(-1.0, 1.0, 1.0),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: isMatched
+                              ? [
+                                  const Color(0xFFFFFBEB),
+                                  sticker.accentColor.withValues(alpha: 0.14),
+                                ]
+                              : const [Color(0xFFFFFDF9), Color(0xFFFFF6F9)],
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: isMatched
+                              ? const Color(0xFFFDE047)
+                              : const Color(0xFFFBCFE8),
+                          width: isMatched ? 2.5 : 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: isMatched
+                                ? const Color(0x66FDE047)
+                                : Colors.black12,
+                            offset: const Offset(0, 4),
+                            blurRadius: isMatched ? 8 : 0,
+                          ),
+                        ],
+                      ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Image.asset(
+                              sticker.assetPath,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => Icon(
+                                Icons.star_rounded,
+                                color: sticker.accentColor,
+                              ),
+                            ),
+                          ),
+                          if (isMatched)
+                            const Positioned(
+                              top: 3,
+                              right: 3,
+                              child: Icon(
+                                Icons.star_rounded,
+                                size: 16,
+                                color: Color(0xFFF59E0B),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  )
+                : Container(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
+                      gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: isMatched
-                            ? [
-                                symbol.color.withValues(alpha: 0.22),
-                                symbol.color.withValues(alpha: 0.10),
-                              ]
-                            : [Colors.white, const Color(0xFFF6F7FB)],
+                        colors: [Color(0xFF8B5CF6), Color(0xFFEC4899)],
                       ),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: isMatched
-                            ? symbol.color.withValues(alpha: 0.7)
-                            : Colors.grey.shade200,
-                        width: 2,
+                        color: Colors.white.withValues(alpha: 0.45),
+                        width: 1.5,
                       ),
-                      boxShadow: [
+                      boxShadow: const [
                         BoxShadow(
-                          color: isMatched
-                              ? symbol.color.withValues(alpha: 0.25)
-                              : Colors.black12,
-                          offset: const Offset(0, 4),
+                          color: Color(0xFF6D28D9),
+                          offset: Offset(0, 5),
                         ),
                       ],
                     ),
-                    child: SizedBox.expand(
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: FittedBox(
-                          fit: BoxFit.contain,
-                          child: Icon(
-                            symbol.icon,
-                            color: symbol.color,
-                          ),
-                        ),
-                      ),
+                    child: const CustomPaint(
+                      painter: _FoilCardBackPainter(),
                     ),
                   ),
-                )
-              : Container(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFFA07AE0), MaeveTheme.purple],
-                    ),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.35),
-                      width: 1.5,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0xFF633FA3),
-                        offset: Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: SizedBox.expand(
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: FittedBox(
-                        fit: BoxFit.contain,
-                        child: Icon(
-                          Icons.auto_awesome_rounded,
-                          color: Colors.white.withValues(alpha: 0.88),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
+}
+
+class _FoilCardBackPainter extends CustomPainter {
+  const _FoilCardBackPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final starPaint = Paint()
+      ..color = const Color(0xFFFDE68A).withValues(alpha: 0.65);
+    final positions = [
+      Offset(size.width * 0.25, size.height * 0.24),
+      Offset(size.width * 0.75, size.height * 0.28),
+      Offset(size.width * 0.28, size.height * 0.75),
+      Offset(size.width * 0.74, size.height * 0.72),
+    ];
+    for (final p in positions) {
+      canvas.drawCircle(p, 2.2, starPaint);
+    }
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final iconSize = math.min(size.width, size.height) * 0.48;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(Icons.auto_awesome_rounded.codePoint),
+        style: TextStyle(
+          fontSize: iconSize,
+          fontFamily: Icons.auto_awesome_rounded.fontFamily,
+          color: const Color(0xFFFDE68A).withValues(alpha: 0.92),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(
+      canvas,
+      center - Offset(painter.width / 2, painter.height / 2),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
