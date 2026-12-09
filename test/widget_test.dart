@@ -55,17 +55,25 @@ void main() {
     expect(find.text('Player X Wins!'), findsNothing);
   });
 
-  testWidgets('Memory Match switches difficulty and flips cards', (
+  testWidgets('Memory Match switches difficulty and flips cards on phone', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
     await tester.pumpWidget(const MaeveRunnerApp());
     await tester.tap(find.byKey(const Key('game_card_memory_match')));
     await tester.pumpAndSettle();
 
     expect(find.text('Pairs: 0 / 6'), findsOneWidget);
-    await tester.tap(find.text('Medium (4x4)'));
+    await tester.tap(find.text('4x4'));
     await tester.pumpAndSettle();
     expect(find.text('Pairs: 0 / 8'), findsOneWidget);
+
+    await tester.tap(find.text('5x6'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pairs: 0 / 15'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('memory_card_0')));
     await tester.pumpAndSettle();

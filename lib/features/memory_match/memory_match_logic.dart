@@ -1,9 +1,10 @@
 import 'dart:math';
 
 enum MemoryDifficulty {
-  easy(label: 'Easy (3x4)', rows: 3, cols: 4),
-  medium(label: 'Medium (4x4)', rows: 4, cols: 4),
-  hard(label: 'Hard (4x5)', rows: 4, cols: 5);
+  easy(label: '3x4', rows: 4, cols: 3),
+  medium(label: '4x4', rows: 4, cols: 4),
+  hard(label: '4x6', rows: 6, cols: 4),
+  expert(label: '5x6', rows: 6, cols: 5);
 
   const MemoryDifficulty({
     required this.label,

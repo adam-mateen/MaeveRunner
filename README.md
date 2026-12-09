@@ -4,7 +4,7 @@ A free, offline-first kids' mini-game app (ages 6–8) built with **Flutter** fo
 
 ## Games Included
 1. **Tic-Tac-Toe** — Play against an Easy Bot, Smart Bot, or 2-Player pass-and-play.
-2. **Memory Match** — Flip & match pairs across Easy (`3x4`), Medium (`4x4`), and Hard (`4x5`) grids.
+2. **Memory Match** — Flip & match pairs across `3x4` (6 pairs), `4x4` (8 pairs), `4x6` (12 pairs), and `5x6` (15 pairs) grids.
 3. **Maze Runner** — Solvable mazes in Small (`7x7`), Medium (`11x11`), and Large (`15x15`) sizes with direct finger-drag tracking, 5 selectable runner characters, keyboard arrow support, and an optional Hint path.
 4. **Spelling Test** — Picture-to-word multiple choice with **110** illustrations (`3-Letter Words` and `All Words` modes, 20 questions per round).
 

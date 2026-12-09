@@ -33,6 +33,11 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     _CardSymbol(Icons.cake_rounded, Color(0xFFFF7675), 'Cake'),
     _CardSymbol(Icons.directions_car_rounded, Color(0xFF0984E3), 'Car'),
     _CardSymbol(Icons.ac_unit_rounded, Color(0xFF00CEC9), 'Snowflake'),
+    _CardSymbol(Icons.bolt_rounded, Color(0xFFF39C12), 'Lightning'),
+    _CardSymbol(Icons.bedtime_rounded, Color(0xFF6C5CE7), 'Moon'),
+    _CardSymbol(Icons.anchor_rounded, Color(0xFF2D3436), 'Anchor'),
+    _CardSymbol(Icons.bug_report_rounded, Color(0xFF27AE60), 'Bug'),
+    _CardSymbol(Icons.sports_soccer_rounded, Color(0xFFD63031), 'Soccer'),
   ];
 
   MemoryDifficulty _difficulty = MemoryDifficulty.easy;
@@ -142,28 +147,32 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
       ],
       body: Column(
         children: [
-          SegmentedButton<MemoryDifficulty>(
-            key: const Key('memory_difficulty_selector'),
-            segments: [
-              for (final diff in MemoryDifficulty.values)
-                ButtonSegment(value: diff, label: Text(diff.label)),
-            ],
-            selected: {_difficulty},
-            onSelectionChanged: (sel) {
-              AudioService.instance.playTap();
-              setState(() => _difficulty = sel.first);
-              _startNewGame();
-            },
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<MemoryDifficulty>(
+              key: const Key('memory_difficulty_selector'),
+              segments: [
+                for (final diff in MemoryDifficulty.values)
+                  ButtonSegment(value: diff, label: Text(diff.label)),
+              ],
+              selected: {_difficulty},
+              onSelectionChanged: (sel) {
+                AudioService.instance.playTap();
+                setState(() => _difficulty = sel.first);
+                _startNewGame();
+              },
+            ),
           ),
           const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
             children: [
               Chip(
                 avatar: const Icon(Icons.touch_app_rounded, size: 18),
                 label: Text('Moves: $_moves'),
               ),
-              const SizedBox(width: 12),
               Chip(
                 avatar: const Icon(Icons.check_circle_rounded, size: 18),
                 label: Text('Pairs: $_matches / ${_difficulty.pairCount}'),
@@ -176,12 +185,13 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
               builder: (context, constraints) {
                 final cols = _difficulty.cols;
                 final rows = _difficulty.rows;
-                const spacing = 10.0;
+                const spacing = 8.0;
                 final cardWidth =
                     (constraints.maxWidth - (cols - 1) * spacing) / cols;
                 final cardHeight =
                     (constraints.maxHeight - (rows - 1) * spacing) / rows;
-                final aspectRatio = (cardWidth / cardHeight).clamp(0.75, 1.35);
+                final aspectRatio = (cardWidth / cardHeight).clamp(0.72, 1.35);
+                final iconSize = cols >= 5 ? 28.0 : (rows >= 6 ? 32.0 : 38.0);
 
                 return Center(
                   child: GridView.builder(
@@ -209,6 +219,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                             showFront: showFront,
                             isMatched: card.isMatched,
                             symbol: sym,
+                            iconSize: iconSize,
                           ),
                         ),
                       );
@@ -229,11 +240,13 @@ class _FlipCardView extends StatelessWidget {
     required this.showFront,
     required this.isMatched,
     required this.symbol,
+    required this.iconSize,
   });
 
   final bool showFront;
   final bool isMatched;
   final _CardSymbol symbol;
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +300,7 @@ class _FlipCardView extends StatelessWidget {
                       child: Icon(
                         symbol.icon,
                         color: symbol.color,
-                        size: 38,
+                        size: iconSize,
                       ),
                     ),
                   ),
@@ -315,7 +328,7 @@ class _FlipCardView extends StatelessWidget {
                     child: Icon(
                       Icons.auto_awesome_rounded,
                       color: Colors.white.withValues(alpha: 0.85),
-                      size: 30,
+                      size: iconSize * 0.78,
                     ),
                   ),
                 ),
