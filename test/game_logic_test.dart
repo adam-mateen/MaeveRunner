@@ -131,14 +131,21 @@ void main() {
           expect(canReach, isTrue);
         }
 
-        // Verify all 3 dewdrops are reachable from start without hitting goal.
-        final dewdrops = maze.pickReachableDewdrops(count: 3, random: Random(7));
-        expect(dewdrops.length, 3);
+        // Verify all dewdrops are reachable from start and hint targets nearest.
+        final dewdrops = maze.pickReachableDewdrops(
+          count: diff.dewdropCount,
+          random: Random(7),
+        );
+        expect(dewdrops.length, diff.dewdropCount);
         for (final drop in dewdrops) {
-          final dropPath = maze.shortestPath(maze.start, drop);
-          expect(dropPath, isNotEmpty);
-          expect(dropPath.contains(maze.goal), isFalse);
+          expect(maze.shortestPath(maze.start, drop), isNotEmpty);
         }
+        final hint = maze.shortestPathToNearestTarget(
+          maze.start,
+          dewdrops.toSet(),
+        );
+        expect(hint, isNotEmpty);
+        expect(dewdrops.contains(hint.last), isTrue);
       }
     });
   });

@@ -98,7 +98,7 @@ class _MazeScreenState extends State<MazeScreen>
 
   void _newMaze() {
     final maze = MazeGenerator.generate(_difficulty.size, _difficulty.size);
-    final dewdrops = maze.pickReachableDewdrops(count: 3);
+    final dewdrops = maze.pickReachableDewdrops(count: _difficulty.dewdropCount);
 
     setState(() {
       _maze = maze;
@@ -136,29 +136,30 @@ class _MazeScreenState extends State<MazeScreen>
         _collectedGems.add(next);
       }
       _moves++;
+      final remaining = _gems.difference(_collectedGems);
       if (_hintPath.isNotEmpty) {
-        _hintPath = _maze.shortestPath(_player, _maze.goal);
+        _hintPath = _maze.shortestPathToNearestTarget(_player, remaining);
       }
-      if (_player == _maze.goal) {
+      if (_gems.isNotEmpty && remaining.isEmpty) {
         _won = true;
       }
     });
     _hopController.forward(from: 0);
 
     if (_won) {
-      final optimal = _maze.shortestPath(_maze.start, _maze.goal).length - 1;
-      final stars = (_moves <= optimal + 8 || _collectedGems.length == _gems.length)
+      final optimalEstimate = _difficulty.size * _difficulty.dewdropCount;
+      final stars = _moves <= optimalEstimate
           ? 3
-          : _moves <= optimal * 2
+          : _moves <= optimalEstimate * 2
               ? 2
               : 1;
       Future<void>.delayed(const Duration(milliseconds: 260), () {
         if (!mounted) return;
         showCelebrationDialog(
           context: context,
-          title: 'Garden Complete!',
+          title: 'All Dewdrops Collected!',
           message:
-              'Reached the Wishing Lantern in $_moves steps (${_collectedGems.length}/${_gems.length} dewdrops)!',
+              'You gathered all ${_gems.length} dewdrops in $_moves steps!',
           accentColor: const Color(0xFF3D7A5A),
           stars: stars,
           onPlayAgain: _newMaze,
@@ -220,7 +221,10 @@ class _MazeScreenState extends State<MazeScreen>
     AudioService.instance.playTap();
     setState(() {
       if (_hintPath.isEmpty) {
-        _hintPath = _maze.shortestPath(_player, _maze.goal);
+        _hintPath = _maze.shortestPathToNearestTarget(
+          _player,
+          _gems.difference(_collectedGems),
+        );
       } else {
         _hintPath = const [];
       }
@@ -319,7 +323,7 @@ class _MazeScreenState extends State<MazeScreen>
             ),
             const SizedBox(height: 6),
             const Text(
-              'Drag your character through the Secret Garden!',
+              'Drag your character to collect all the dewdrops!',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -513,41 +517,23 @@ class _SecretGardenPainter extends CustomPainter {
       canvas.drawPath(path, hintPaint);
     }
 
-    // 3. Collectible Dewdrops.
+    // 3. Collectible Dewdrops (main goal).
     for (final gem in gems) {
       if (collectedGems.contains(gem)) continue;
       final center = Offset((gem.col + 0.5) * cellW, (gem.row + 0.5) * cellH);
       canvas.drawCircle(
         center,
-        (cellW * 0.24).clamp(4.0, 10.0),
-        Paint()..color = const Color(0xFF4ECDC4).withValues(alpha: 0.28),
+        (cellW * 0.36).clamp(6.0, 16.0),
+        Paint()..color = const Color(0xFF4ECDC4).withValues(alpha: 0.32),
       );
       _paintIcon(
         canvas,
         Icons.water_drop_rounded,
         center,
-        (cellW * 0.48).clamp(9.0, 20.0),
-        const Color(0xFF2EC4B6),
+        (cellW * 0.58).clamp(11.0, 26.0),
+        const Color(0xFF0EA5E9),
       );
     }
-
-    // 4. Wishing-Lantern Goal with soft golden halo.
-    final goalCenter = Offset(
-      (maze.goal.col + 0.5) * cellW,
-      (maze.goal.row + 0.5) * cellH,
-    );
-    canvas.drawCircle(
-      goalCenter,
-      (cellW * 0.44).clamp(8.0, 24.0),
-      Paint()..color = const Color(0xFFFFE066).withValues(alpha: 0.45),
-    );
-    _paintIcon(
-      canvas,
-      Icons.emoji_events_rounded,
-      goalCenter,
-      (cellW * 0.66).clamp(13.0, 32.0),
-      const Color(0xFFFF9F1C),
-    );
 
     // 5. Layered Sage-Emerald Hedgerow Walls.
     final shadowPaint = Paint()

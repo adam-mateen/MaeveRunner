@@ -2,14 +2,19 @@ import 'dart:collection';
 import 'dart:math';
 
 enum MazeDifficulty {
-  small(label: 'Small (7x7)', size: 7),
-  medium(label: 'Medium (11x11)', size: 11),
-  large(label: 'Large (15x15)', size: 15);
+  small(label: 'Small (7x7)', size: 7, dewdropCount: 3),
+  medium(label: 'Medium (11x11)', size: 11, dewdropCount: 5),
+  large(label: 'Large (15x15)', size: 15, dewdropCount: 7);
 
-  const MazeDifficulty({required this.label, required this.size});
+  const MazeDifficulty({
+    required this.label,
+    required this.size,
+    required this.dewdropCount,
+  });
 
   final String label;
   final int size;
+  final int dewdropCount;
 }
 
 enum MazeDirection { up, right, down, left }
@@ -113,40 +118,70 @@ class MazeGrid {
     return const [];
   }
 
-  /// Picks up to [count] cells guaranteed reachable from [start] without
-  /// passing through [goal] first, preferring scenic side-branch cells.
-  List<MazePoint> pickReachableDewdrops({int count = 3, Random? random}) {
-    final rng = random ?? Random();
-    final optimalSet = shortestPath(start, goal).toSet();
-
-    // BFS from start stopping at goal so every candidate is reachable pre-win.
-    final queue = Queue<MazePoint>()..add(start);
-    final visited = <MazePoint>{start};
-    final sideCandidates = <MazePoint>[];
-    final fallbackCandidates = <MazePoint>[];
+  /// Finds the shortest path from [from] to the nearest target in [targets].
+  List<MazePoint> shortestPathToNearestTarget(
+    MazePoint from,
+    Set<MazePoint> targets,
+  ) {
+    if (targets.isEmpty) return const [];
+    final queue = Queue<MazePoint>()..add(from);
+    final parents = <MazePoint, MazePoint?>{from: null};
 
     while (queue.isNotEmpty) {
       final current = queue.removeFirst();
-      if (current != start && current != goal) {
-        if (optimalSet.contains(current)) {
-          fallbackCandidates.add(current);
-        } else {
-          sideCandidates.add(current);
+      if (targets.contains(current)) {
+        final path = <MazePoint>[];
+        MazePoint? cursor = current;
+        while (cursor != null) {
+          path.add(cursor);
+          cursor = parents[cursor];
         }
+        return path.reversed.toList();
       }
-      if (current == goal) continue;
       for (final dir in MazeDirection.values) {
         if (!canMove(current, dir)) continue;
+        final next = step(current, dir);
+        if (!parents.containsKey(next)) {
+          parents[next] = current;
+          queue.add(next);
+        }
+      }
+    }
+    return const [];
+  }
+
+  /// Picks [count] reachable cells spread across the maze (preferring dead-ends).
+  List<MazePoint> pickReachableDewdrops({int count = 3, Random? random}) {
+    final rng = random ?? Random();
+    final queue = Queue<MazePoint>()..add(start);
+    final visited = <MazePoint>{start};
+    final deadEnds = <MazePoint>[];
+    final others = <MazePoint>[];
+
+    while (queue.isNotEmpty) {
+      final current = queue.removeFirst();
+      var exits = 0;
+      for (final dir in MazeDirection.values) {
+        if (!canMove(current, dir)) continue;
+        exits++;
         final next = step(current, dir);
         if (visited.add(next)) {
           queue.add(next);
         }
       }
+      if (current != start) {
+        final distFromStart = current.row + current.col;
+        if (exits == 1 && distFromStart >= 2) {
+          deadEnds.add(current);
+        } else if (distFromStart >= 2) {
+          others.add(current);
+        }
+      }
     }
 
-    sideCandidates.shuffle(rng);
-    fallbackCandidates.shuffle(rng);
-    return [...sideCandidates, ...fallbackCandidates].take(count).toList();
+    deadEnds.shuffle(rng);
+    others.shuffle(rng);
+    return [...deadEnds, ...others].take(count).toList();
   }
 }
 
