@@ -4,10 +4,17 @@ import '../../app/audio_service.dart';
 import '../../app/player_state.dart';
 import '../../app/progress_service.dart';
 import '../../app/theme.dart';
+import '../../shared/widgets/avatar_renderer.dart';
 import '../../shared/widgets/star_coin_pill.dart';
 import '../../shared/widgets/toy_button.dart';
+import '../avatar/avatar_models.dart';
+import '../dream_house/dream_house_screen.dart';
+import '../fashion_studio/fashion_studio_screen.dart';
+import '../hair_salon/hair_salon_screen.dart';
 import '../maze/maze_screen.dart';
 import '../memory_match/memory_match_screen.dart';
+import '../pet/pet_logic.dart';
+import '../pet/pet_screen.dart';
 import '../spelling_test/spelling_test_screen.dart';
 import '../tic_tac_toe/tic_tac_toe_screen.dart';
 
@@ -80,6 +87,22 @@ class _HomeScreenState extends State<HomeScreen> {
       badgeAsset: 'assets/images/spelling_mascot/pip_curious.jpg',
       builder: (_) => const SpellingTestScreen(),
     ),
+    _GameItem(
+      cardKey: const Key('game_card_fashion_studio'),
+      title: 'Fashion Studio',
+      subtitle: 'Design Custom Shirts',
+      icon: Icons.checkroom_rounded,
+      color: const Color(0xFFEC4899),
+      builder: (_) => const FashionStudioScreen(),
+    ),
+    _GameItem(
+      cardKey: const Key('game_card_hair_salon'),
+      title: 'Hair Salon',
+      subtitle: 'Cut, Curl & Color Hair',
+      icon: Icons.content_cut_rounded,
+      color: const Color(0xFFA855F7),
+      builder: (_) => const HairSalonScreen(),
+    ),
   ];
 
   @override
@@ -108,6 +131,42 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Row(
                       children: [
+                        ValueListenableBuilder<PlayerState>(
+                          valueListenable: ProgressService.instance.state,
+                          builder: (context, ps, _) {
+                            final avatar = AvatarConfig.fromJson(ps.avatar);
+                            return GestureDetector(
+                              key: const Key('home_avatar_badge'),
+                              onTap: () {
+                                AudioService.instance.playTap();
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const DreamHouseScreen(),
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(0xFFFF7AA2),
+                                    width: 2,
+                                  ),
+                                ),
+                                child: ClipOval(
+                                  child: AvatarView(
+                                    config: avatar,
+                                    headOnly: true,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 8),
                         const StarCoinPill(),
                         const Spacer(),
                         LayoutBuilder(
@@ -258,13 +317,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: _WorldPreviewCard(
                           cardKey: const Key('world_card_house'),
                           title: 'Dream House',
-                          subtitle: 'Avatar, Bedroom & Lights (Next: Phase 2)',
+                          subtitle: 'Avatar, Bedroom & Christmas Lights',
                           icon: Icons.cottage_rounded,
                           color: const Color(0xFFFF7AA2),
-                          onTap: () => _showComingSoon(
-                            context,
-                            'Dream House is coming in Phase 2! Keep earning Star Coins in Mini-Games!',
-                          ),
+                          onTap: () {
+                            AudioService.instance.playTap();
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const DreamHouseScreen(),
+                              ),
+                            );
+                          },
                         ),
                       ),
                       SizedBox(
@@ -275,13 +338,23 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: _WorldPreviewCard(
                           cardKey: const Key('world_card_pet'),
                           title: 'Pet Nest',
-                          subtitle: 'Hatch, Feed & Evolve (Coming Soon)',
+                          subtitle: () {
+                            final pet = PetState.fromJson(playerState.pet);
+                            if (pet.stage == PetStage.egg) {
+                              return 'Mystery Egg (${pet.eggWarmth}% warm)';
+                            }
+                            return '${pet.name} • ${pet.species.label}';
+                          }(),
                           icon: Icons.pets_rounded,
                           color: const Color(0xFF4ECDC4),
-                          onTap: () => _showComingSoon(
-                            context,
-                            'Pet Nest is coming soon! Earn Affinity points in Mini-Games to shape your pet!',
-                          ),
+                          onTap: () {
+                            AudioService.instance.playTap();
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const PetScreen(),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],
@@ -341,16 +414,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         );
       },
-    );
-  }
-
-  void _showComingSoon(BuildContext context, String text) {
-    AudioService.instance.playTap();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text),
-        behavior: SnackBarBehavior.floating,
-      ),
     );
   }
 }

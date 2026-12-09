@@ -215,8 +215,10 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
             onSelectionChanged: (selection) => _changeMode(selection.first),
           ),
           const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
             children: [
               _ScorePill(
                 label: xLabel,

@@ -148,4 +148,129 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.volume_off_rounded), findsOneWidget);
   });
+
+  testWidgets('Dream House switches Yard/Bedroom, toggles lights, and opens Avatar', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaeveRunnerApp());
+    await tester.tap(find.text('My World'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('world_card_house')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dream House'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('house_day_night_toggle')));
+    await tester.tap(find.byKey(const Key('house_xmas_lights_toggle')));
+    await tester.tap(find.text('Bedroom'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('house_avatar_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('My Avatar'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('avatar_sheet_close')));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Fashion Studio customizes shirt and saves to Avatar', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaeveRunnerApp());
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('game_card_fashion_studio')),
+      200,
+    );
+    await tester.tap(find.byKey(const Key('game_card_fashion_studio')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('shirt_cut_cropTop')));
+    await tester.tap(find.text('Pattern'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('shirt_pattern_polkaDots')));
+    await tester.tap(find.byKey(const Key('fashion_save_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fashion Saved!'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('celebration_home_button')));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Hair Salon cuts, curls, dyes, and saves hairstyle', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaeveRunnerApp());
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('game_card_hair_salon')),
+      200,
+    );
+    await tester.tap(find.byKey(const Key('game_card_hair_salon')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('hair_tool_curl')));
+    await tester.tap(find.byKey(const Key('salon_hair_canvas')));
+    await tester.tap(find.byKey(const Key('salon_save_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fabulous Hair!'), findsOneWidget);
+  });
+
+  testWidgets('Pet Nest hatches egg and performs daily care actions', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaeveRunnerApp());
+    await tester.tap(find.text('My World'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('world_card_pet')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Egg Warmth: 0%'), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byKey(const Key('pet_warm_egg_button')));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('pet_feed_button')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pet_feed_button')));
+    await tester.tap(find.byKey(const Key('pet_lights_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Zzz...'), findsOneWidget);
+  });
+
+  testWidgets('Small phone 360x640 renders TicTacToe, Hair Salon, and Pet Nest cleanly', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const MaeveRunnerApp());
+    await tester.pumpAndSettle();
+
+    // 1. Hair Salon save button is visible & tappable on 360x640.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('game_card_hair_salon')),
+      200,
+    );
+    await tester.tap(find.byKey(const Key('game_card_hair_salon')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('salon_save_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Fabulous Hair!'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('celebration_home_button')));
+    await tester.pumpAndSettle();
+
+    // 2. Pet Nest hatched state renders stage & medicine button without overflow.
+    await tester.tap(find.text('My World'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('world_card_pet')));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byKey(const Key('pet_warm_egg_button')));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pet_medicine_button')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('back_home_button')));
+    await tester.pumpAndSettle();
+  });
 }

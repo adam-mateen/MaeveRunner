@@ -12,12 +12,14 @@ class GameScaffold extends StatelessWidget {
     required this.accentColor,
     required this.body,
     this.actions,
+    this.maxWidth = 820,
   });
 
   final String title;
   final Color accentColor;
   final Widget body;
   final List<Widget>? actions;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +88,7 @@ class GameScaffold extends StatelessWidget {
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 820),
+              constraints: BoxConstraints(maxWidth: maxWidth),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,

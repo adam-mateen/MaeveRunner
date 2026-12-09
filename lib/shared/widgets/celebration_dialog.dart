@@ -99,12 +99,15 @@ Future<void> showCelebrationDialog({
                               size: 22,
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              '+${reward.coinsEarned} Stars • ${reward.affinity.label}',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: MaeveTheme.ink,
+                            Flexible(
+                              child: Text(
+                                '+${reward.coinsEarned} Stars • ${reward.affinity.label}',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: MaeveTheme.ink,
+                                ),
                               ),
                             ),
                           ],
