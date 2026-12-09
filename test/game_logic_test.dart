@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maeve_runner/features/maze/maze_logic.dart';
@@ -134,12 +135,22 @@ void main() {
   });
 
   group('SpellingLogic', () {
-    test('starter difficulty contains only 3-letter words', () {
+    test('word bank has at least 100 words with existing image assets', () {
+      expect(SpellingLogic.wordBank.length, greaterThanOrEqualTo(100));
+      for (final entry in SpellingLogic.wordBank) {
+        expect(File(entry.imageAsset).existsSync(), isTrue,
+            reason: 'Missing asset: ${entry.imageAsset}');
+        expect(entry.distractors.length, 3);
+        expect(entry.distractors, isNot(contains(entry.word)));
+      }
+    });
+
+    test('starter difficulty contains only 3-letter words (20 per round)', () {
       final quiz = SpellingLogic.buildQuiz(
         SpellingDifficulty.starter,
         random: Random(3),
       );
-      expect(quiz, isNotEmpty);
+      expect(quiz.length, 20);
       for (final q in quiz) {
         expect(q.target.word.length, 3);
         expect(q.choices.length, 4);
@@ -148,12 +159,12 @@ void main() {
       }
     });
 
-    test('all difficulty includes full word bank', () {
+    test('all difficulty builds 20-question round from full word bank', () {
       final quiz = SpellingLogic.buildQuiz(
         SpellingDifficulty.all,
         random: Random(5),
       );
-      expect(quiz.length, SpellingLogic.wordBank.length);
+      expect(quiz.length, 20);
     });
   });
 }

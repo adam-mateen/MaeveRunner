@@ -101,6 +101,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Which word matches the picture?'), findsOneWidget);
-    expect(find.text('1 / 8'), findsOneWidget);
+    expect(find.text('1 / 20'), findsOneWidget);
   });
 }
