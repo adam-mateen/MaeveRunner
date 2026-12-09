@@ -14,10 +14,7 @@ class AudioService {
   static final AudioService instance = AudioService._();
 
   static const List<MusicTrack> tracks = [
-    MusicTrack(
-      title: 'Town Theme',
-      assetPath: 'audio/music/town_theme.mp3',
-    ),
+    MusicTrack(title: 'Town Theme', assetPath: 'audio/music/town_theme.mp3'),
     MusicTrack(
       title: 'It Takes A Hero',
       assetPath: 'audio/music/it_takes_a_hero.mp3',

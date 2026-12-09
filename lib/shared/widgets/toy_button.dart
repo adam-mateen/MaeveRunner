@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../app/audio_service.dart';
 import '../../app/theme.dart';
 
@@ -52,14 +53,18 @@ class _ToyCardState extends State<ToyCard> {
 
     return GestureDetector(
       key: widget.tapKey,
-      onTapDown: widget.onTap == null ? null : (_) => setState(() => _pressed = true),
+      onTapDown: widget.onTap == null
+          ? null
+          : (_) => setState(() => _pressed = true),
       onTapUp: widget.onTap == null
           ? null
           : (_) {
               setState(() => _pressed = false);
               widget.onTap!();
             },
-      onTapCancel: widget.onTap == null ? null : () => setState(() => _pressed = false),
+      onTapCancel: widget.onTap == null
+          ? null
+          : () => setState(() => _pressed = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
         transform: Matrix4.translationValues(0, offset, 0),
@@ -87,10 +92,7 @@ class _ToyCardState extends State<ToyCard> {
             ),
           ],
         ),
-        child: Padding(
-          padding: widget.padding,
-          child: widget.child,
-        ),
+        child: Padding(padding: widget.padding, child: widget.child),
       ),
     );
   }

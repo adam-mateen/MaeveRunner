@@ -1,0 +1,39 @@
+name: Dependency & Security Check
+
+on:
+  schedule:
+    # Weekly on Monday at 09:00 UTC
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check outdated and discontinued packages
+        run: flutter pub outdated
+
+      - name: Audit dependency tree
+        run: dart pub deps --style=compact
+
+      - name: Check offline-first AndroidManifest permissions
+        run: |
+          if grep -Eq 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|AD_ID)' android/app/src/main/AndroidManifest.xml; then
+            echo "Disallowed network or ad permission found in AndroidManifest.xml"
+            exit 1
+          fi

@@ -33,10 +33,7 @@ class MemoryCardItem {
   final bool isFaceUp;
   final bool isMatched;
 
-  MemoryCardItem copyWith({
-    bool? isFaceUp,
-    bool? isMatched,
-  }) {
+  MemoryCardItem copyWith({bool? isFaceUp, bool? isMatched}) {
     return MemoryCardItem(
       id: id,
       pairId: pairId,

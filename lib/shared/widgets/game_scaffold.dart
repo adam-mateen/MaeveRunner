@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../app/audio_service.dart';
 import '../../app/theme.dart';
 import 'toy_button.dart';
@@ -60,12 +61,7 @@ class GameScaffold extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                title,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
+            Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
           ],
         ),
         actions: [
@@ -92,8 +88,10 @@ class GameScaffold extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 820),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: body,
               ),
             ),

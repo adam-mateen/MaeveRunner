@@ -1,5 +1,5 @@
 name: maeve_runner
-description: "MaeveRunner - Fun mini-games for kids ages 6-8 (Tic-Tac-Toe, Memory Match, Maze, Spelling Test)."
+description: "MaeveRunner - Fun mini-games for kids ages 6-8 (Tic-Tac-Toe, Memory Match, Maze, Spell Fun)."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -36,6 +36,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   audioplayers: ^6.8.1
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:

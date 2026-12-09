@@ -1,9 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maeve_runner/app/progress_service.dart';
 import 'package:maeve_runner/main.dart';
 
 void main() {
-  testWidgets('Home screen shows all 4 mini-games on phone and tablet', (
+  setUp(() {
+    ProgressService.instance.resetForTest();
+  });
+
+  testWidgets('Home screen shows 2 tabs, coins, and mini-games on phone and tablet', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(420, 840);
@@ -14,10 +19,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('MaeveRunner'), findsOneWidget);
+    expect(find.byKey(const Key('star_coin_count')), findsOneWidget);
+    expect(find.text('25'), findsOneWidget);
     expect(find.text('Tic-Tac-Toe'), findsOneWidget);
     expect(find.text('Memory Match'), findsOneWidget);
     expect(find.text('Maze Runner'), findsOneWidget);
     expect(find.text('Spelling Test'), findsOneWidget);
+
+    await tester.tap(find.text('My World'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dream House'), findsOneWidget);
+    expect(find.text('Pet Nest'), findsOneWidget);
+
+    await tester.tap(find.text('Mini-Games'));
+    await tester.pumpAndSettle();
 
     // Resize to tablet dimensions and verify everything still lays out cleanly.
     tester.view.physicalSize = const Size(960, 1200);
@@ -50,6 +65,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Player X Wins!'), findsOneWidget);
+    expect(find.byKey(const Key('celebration_reward_pill')), findsOneWidget);
+    expect(ProgressService.instance.state.value.starCoins, 43);
     await tester.tap(find.byKey(const Key('celebration_play_again_button')));
     await tester.pumpAndSettle();
     expect(find.text('Player X Wins!'), findsNothing);
@@ -79,29 +96,33 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Maze Runner changes size, selects character, and supports drag', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MaeveRunnerApp());
-    await tester.tap(find.byKey(const Key('game_card_maze')));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'Maze Runner changes size, selects character, and supports drag',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const MaeveRunnerApp());
+      await tester.tap(find.byKey(const Key('game_card_maze')));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Steps: 0'), findsOneWidget);
-    await tester.tap(find.text('Medium (11x11)'));
-    await tester.pumpAndSettle();
+      expect(find.text('Steps: 0'), findsOneWidget);
+      await tester.tap(find.text('Medium (11x11)'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('maze_char_paw')));
-    await tester.tap(find.byKey(const Key('maze_hint_button')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('maze_char_paw')));
+      await tester.tap(find.byKey(const Key('maze_hint_button')));
+      await tester.pumpAndSettle();
 
-    final canvas = find.byKey(const Key('maze_canvas_gesture'));
-    expect(canvas, findsOneWidget);
-    final topLeft = tester.getTopLeft(canvas);
-    await tester.dragFrom(topLeft + const Offset(16, 16), const Offset(40, 0));
-    await tester.pumpAndSettle();
-  });
+      final canvas = find.byKey(const Key('maze_canvas_gesture'));
+      expect(canvas, findsOneWidget);
+      final topLeft = tester.getTopLeft(canvas);
+      await tester.dragFrom(
+        topLeft + const Offset(16, 16),
+        const Offset(40, 0),
+      );
+      await tester.pumpAndSettle();
+    },
+  );
 
-  testWidgets('Spelling Test renders picture and 4 choices', (
+  testWidgets('Spell Fun renders picture and 4 choices', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MaeveRunnerApp());

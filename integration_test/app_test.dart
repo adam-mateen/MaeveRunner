@@ -36,7 +36,7 @@ void main() {
     await tester.tap(find.byKey(const Key('back_home_button')));
     await tester.pumpAndSettle();
 
-    // 4. Spelling Test
+    // 4. Spell Fun
     await tester.tap(find.byKey(const Key('game_card_spelling')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('spelling_feedback_text')), findsOneWidget);

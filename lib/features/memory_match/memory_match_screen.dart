@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
 import '../../app/audio_service.dart';
+import '../../app/player_state.dart';
+import '../../app/progress_service.dart';
 import '../../app/theme.dart';
 import '../../shared/widgets/celebration_dialog.dart';
 import '../../shared/widgets/game_scaffold.dart';
@@ -23,21 +27,73 @@ class MemoryMatchScreen extends StatefulWidget {
 
 class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
   static const List<_StickerSymbol> _stickers = [
-    _StickerSymbol('assets/images/memory/unicorn.png', Color(0xFFEC4899), 'Unicorn'),
-    _StickerSymbol('assets/images/memory/butterfly.png', Color(0xFF8B5CF6), 'Butterfly'),
-    _StickerSymbol('assets/images/memory/cupcake.png', Color(0xFFFF6B6B), 'Cupcake'),
-    _StickerSymbol('assets/images/memory/strawberry.png', Color(0xFFE11D48), 'Strawberry'),
-    _StickerSymbol('assets/images/memory/rainbow.png', Color(0xFF0EA5E9), 'Rainbow'),
-    _StickerSymbol('assets/images/memory/rocket.png', Color(0xFF3B82F6), 'Rocket'),
-    _StickerSymbol('assets/images/memory/crown.png', Color(0xFFF59E0B), 'Crown'),
-    _StickerSymbol('assets/images/memory/teddy.png', Color(0xFFD97706), 'Teddy'),
-    _StickerSymbol('assets/images/memory/bunny.png', Color(0xFFF472B6), 'Bunny'),
-    _StickerSymbol('assets/images/memory/shell.png', Color(0xFF14B8A6), 'Shell'),
-    _StickerSymbol('assets/images/memory/ladybug.png', Color(0xFFEF4444), 'Ladybug'),
+    _StickerSymbol(
+      'assets/images/memory/unicorn.png',
+      Color(0xFFEC4899),
+      'Unicorn',
+    ),
+    _StickerSymbol(
+      'assets/images/memory/butterfly.png',
+      Color(0xFF8B5CF6),
+      'Butterfly',
+    ),
+    _StickerSymbol(
+      'assets/images/memory/cupcake.png',
+      Color(0xFFFF6B6B),
+      'Cupcake',
+    ),
+    _StickerSymbol(
+      'assets/images/memory/strawberry.png',
+      Color(0xFFE11D48),
+      'Strawberry',
+    ),
+    _StickerSymbol(
+      'assets/images/memory/rainbow.png',
+      Color(0xFF0EA5E9),
+      'Rainbow',
+    ),
+    _StickerSymbol(
+      'assets/images/memory/rocket.png',
+      Color(0xFF3B82F6),
+      'Rocket',
+    ),
+    _StickerSymbol(
+      'assets/images/memory/crown.png',
+      Color(0xFFF59E0B),
+      'Crown',
+    ),
+    _StickerSymbol(
+      'assets/images/memory/teddy.png',
+      Color(0xFFD97706),
+      'Teddy',
+    ),
+    _StickerSymbol(
+      'assets/images/memory/bunny.png',
+      Color(0xFFF472B6),
+      'Bunny',
+    ),
+    _StickerSymbol(
+      'assets/images/memory/shell.png',
+      Color(0xFF14B8A6),
+      'Shell',
+    ),
+    _StickerSymbol(
+      'assets/images/memory/ladybug.png',
+      Color(0xFFEF4444),
+      'Ladybug',
+    ),
     _StickerSymbol('assets/images/memory/star.png', Color(0xFFEAB308), 'Star'),
     _StickerSymbol('assets/images/memory/owl.png', Color(0xFF7C3AED), 'Owl'),
-    _StickerSymbol('assets/images/memory/blossom.png', Color(0xFFFB7185), 'Blossom'),
-    _StickerSymbol('assets/images/memory/donut.png', Color(0xFFEC4899), 'Donut'),
+    _StickerSymbol(
+      'assets/images/memory/blossom.png',
+      Color(0xFFFB7185),
+      'Blossom',
+    ),
+    _StickerSymbol(
+      'assets/images/memory/donut.png',
+      Color(0xFFEC4899),
+      'Donut',
+    ),
   ];
 
   MemoryDifficulty _difficulty = MemoryDifficulty.easy;
@@ -108,6 +164,11 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
           _moves,
           _difficulty.pairCount,
         );
+        final reward = ProgressService.instance.recordGameReward(
+          affinity: AffinityTag.mystic,
+          stars: stars,
+          baseCoins: 6 + _difficulty.pairCount ~/ 2,
+        );
         Future<void>.delayed(const Duration(milliseconds: 350), () {
           if (!mounted) return;
           showCelebrationDialog(
@@ -116,6 +177,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
             message: 'Finished in $_moves moves!',
             accentColor: const Color(0xFF8B5CF6),
             stars: stars,
+            reward: reward,
             onPlayAgain: _startNewGame,
           );
         });
@@ -218,10 +280,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                   colors: [Color(0xFFFFF3F6), Color(0xFFEDE7FF)],
                 ),
                 borderRadius: BorderRadius.circular(26),
-                border: Border.all(
-                  color: const Color(0xFFF7D6E0),
-                  width: 2,
-                ),
+                border: Border.all(color: const Color(0xFFF7D6E0), width: 2),
               ),
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -232,7 +291,10 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                       (constraints.maxWidth - (cols - 1) * spacing) / cols;
                   final cardHeight =
                       (constraints.maxHeight - (rows - 1) * spacing) / rows;
-                  final aspectRatio = (cardWidth / cardHeight).clamp(0.72, 1.35);
+                  final aspectRatio = (cardWidth / cardHeight).clamp(
+                    0.72,
+                    1.35,
+                  );
 
                   return Center(
                     child: GridView.builder(
@@ -393,9 +455,7 @@ class _StickerFlipCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const CustomPaint(
-                      painter: _FoilCardBackPainter(),
-                    ),
+                    child: const CustomPaint(painter: _FoilCardBackPainter()),
                   ),
           );
         },

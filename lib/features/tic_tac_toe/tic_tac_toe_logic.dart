@@ -2,11 +2,7 @@ import 'dart:math';
 
 enum PlayerMark { x, o }
 
-enum TicTacToeMode {
-  botEasy,
-  botSmart,
-  twoPlayer,
-}
+enum TicTacToeMode { botEasy, botSmart, twoPlayer }
 
 class TicTacToeResult {
   const TicTacToeResult({

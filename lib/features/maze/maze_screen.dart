@@ -1,7 +1,11 @@
 import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../../app/audio_service.dart';
+import '../../app/player_state.dart';
+import '../../app/progress_service.dart';
 import '../../app/theme.dart';
 import '../../shared/widgets/celebration_dialog.dart';
 import '../../shared/widgets/game_scaffold.dart';
@@ -98,7 +102,9 @@ class _MazeScreenState extends State<MazeScreen>
 
   void _newMaze() {
     final maze = MazeGenerator.generate(_difficulty.size, _difficulty.size);
-    final dewdrops = maze.pickReachableDewdrops(count: _difficulty.dewdropCount);
+    final dewdrops = maze.pickReachableDewdrops(
+      count: _difficulty.dewdropCount,
+    );
 
     setState(() {
       _maze = maze;
@@ -151,8 +157,13 @@ class _MazeScreenState extends State<MazeScreen>
       final stars = _moves <= optimalEstimate
           ? 3
           : _moves <= optimalEstimate * 2
-              ? 2
-              : 1;
+          ? 2
+          : 1;
+      final reward = ProgressService.instance.recordGameReward(
+        affinity: AffinityTag.explorer,
+        stars: stars,
+        baseCoins: 6 + _difficulty.dewdropCount,
+      );
       Future<void>.delayed(const Duration(milliseconds: 260), () {
         if (!mounted) return;
         showCelebrationDialog(
@@ -162,6 +173,7 @@ class _MazeScreenState extends State<MazeScreen>
               'You gathered all ${_gems.length} dewdrops in $_moves steps!',
           accentColor: const Color(0xFF3D7A5A),
           stars: stars,
+          reward: reward,
           onPlayAgain: _newMaze,
         );
       });
@@ -308,7 +320,9 @@ class _MazeScreenState extends State<MazeScreen>
                     size: 18,
                     color: Color(0xFF4ECDC4),
                   ),
-                  label: Text('Dewdrops: ${_collectedGems.length}/${_gems.length}'),
+                  label: Text(
+                    'Dewdrops: ${_collectedGems.length}/${_gems.length}',
+                  ),
                 ),
                 for (final character in _characters)
                   _CharacterChip(

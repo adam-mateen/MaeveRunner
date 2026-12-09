@@ -1,11 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../app/audio_service.dart';
+import '../../app/player_state.dart';
+import '../../app/progress_service.dart';
 import '../../app/theme.dart';
+import '../../shared/widgets/star_coin_pill.dart';
 import '../../shared/widgets/toy_button.dart';
 import '../maze/maze_screen.dart';
 import '../memory_match/memory_match_screen.dart';
 import '../spelling_test/spelling_test_screen.dart';
 import '../tic_tac_toe/tic_tac_toe_screen.dart';
+
+enum _HubTab { miniGames, myWorld }
 
 class _GameItem {
   const _GameItem({
@@ -28,8 +34,15 @@ class _GameItem {
 }
 
 /// Main game hub for MaeveRunner, responsive across phones and tablets.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  _HubTab _activeTab = _HubTab.miniGames;
 
   static final List<_GameItem> _games = [
     _GameItem(
@@ -89,27 +102,36 @@ class HomeScreen extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 960),
               child: Padding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Align(
-                      alignment: Alignment.centerRight,
-                      child: AudioControlsBar(showTrackLabel: true),
+                    Row(
+                      children: [
+                        const StarCoinPill(),
+                        const Spacer(),
+                        LayoutBuilder(
+                          builder: (context, _) {
+                            final isWide =
+                                MediaQuery.sizeOf(context).width >= 480;
+                            return AudioControlsBar(showTrackLabel: isWide);
+                          },
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: [Color(0xFFFFE082), MaeveTheme.sunny],
                             ),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(18),
                             boxShadow: const [
                               BoxShadow(
                                 color: Color(0xFFE0A800),
@@ -120,10 +142,10 @@ class HomeScreen extends StatelessWidget {
                           child: const Icon(
                             Icons.rocket_launch_rounded,
                             color: MaeveTheme.ink,
-                            size: 32,
+                            size: 28,
                           ),
                         ),
-                        const SizedBox(width: 14),
+                        const SizedBox(width: 12),
                         const Flexible(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,17 +154,17 @@ class HomeScreen extends StatelessWidget {
                                 'MaeveRunner',
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 28,
+                                  fontSize: 26,
                                   fontWeight: FontWeight.w900,
                                   color: MaeveTheme.ink,
                                   letterSpacing: 0.4,
                                 ),
                               ),
                               Text(
-                                'Pick a game to play!',
+                                'Pick a game or visit your world!',
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 15,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: Colors.black54,
                                 ),
@@ -152,29 +174,34 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 22),
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final isTablet = constraints.maxWidth >= 680;
-                          final crossAxisCount = isTablet ? 2 : 1;
-
-                          return GridView.builder(
-                            itemCount: _games.length,
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: crossAxisCount,
-                              crossAxisSpacing: 16,
-                              mainAxisSpacing: 18,
-                              mainAxisExtent: isTablet ? 168 : 148,
-                            ),
-                            itemBuilder: (context, index) {
-                              final game = _games[index];
-                              return _GameHubCard(game: game);
-                            },
-                          );
+                    const SizedBox(height: 14),
+                    Center(
+                      child: SegmentedButton<_HubTab>(
+                        key: const Key('home_tab_selector'),
+                        segments: const [
+                          ButtonSegment(
+                            value: _HubTab.miniGames,
+                            label: Text('Mini-Games'),
+                            icon: Icon(Icons.videogame_asset_rounded),
+                          ),
+                          ButtonSegment(
+                            value: _HubTab.myWorld,
+                            label: Text('My World'),
+                            icon: Icon(Icons.home_rounded),
+                          ),
+                        ],
+                        selected: {_activeTab},
+                        onSelectionChanged: (sel) {
+                          AudioService.instance.playTap();
+                          setState(() => _activeTab = sel.first);
                         },
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: _activeTab == _HubTab.miniGames
+                          ? _buildMiniGamesGrid()
+                          : _buildMyWorldView(),
                     ),
                   ],
                 ),
@@ -182,6 +209,221 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildMiniGamesGrid() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isTablet = constraints.maxWidth >= 680;
+        final crossAxisCount = isTablet ? 2 : 1;
+
+        return GridView.builder(
+          itemCount: _games.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 18,
+            mainAxisExtent: isTablet ? 168 : 136,
+          ),
+          itemBuilder: (context, index) {
+            return _GameHubCard(game: _games[index]);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildMyWorldView() {
+    return ValueListenableBuilder<PlayerState>(
+      valueListenable: ProgressService.instance.state,
+      builder: (context, playerState, _) {
+        return SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final isTablet = constraints.maxWidth >= 680;
+                  return Wrap(
+                    spacing: 16,
+                    runSpacing: 16,
+                    children: [
+                      SizedBox(
+                        width: isTablet
+                            ? (constraints.maxWidth - 16) / 2
+                            : constraints.maxWidth,
+                        height: 154,
+                        child: _WorldPreviewCard(
+                          cardKey: const Key('world_card_house'),
+                          title: 'Dream House',
+                          subtitle: 'Avatar, Bedroom & Lights (Next: Phase 2)',
+                          icon: Icons.cottage_rounded,
+                          color: const Color(0xFFFF7AA2),
+                          onTap: () => _showComingSoon(
+                            context,
+                            'Dream House is coming in Phase 2! Keep earning Star Coins in Mini-Games!',
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: isTablet
+                            ? (constraints.maxWidth - 16) / 2
+                            : constraints.maxWidth,
+                        height: 154,
+                        child: _WorldPreviewCard(
+                          cardKey: const Key('world_card_pet'),
+                          title: 'Pet Nest',
+                          subtitle: 'Hatch, Feed & Evolve (Coming Soon)',
+                          icon: Icons.pets_rounded,
+                          color: const Color(0xFF4ECDC4),
+                          onTap: () => _showComingSoon(
+                            context,
+                            'Pet Nest is coming soon! Earn Affinity points in Mini-Games to shape your pet!',
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black12,
+                      blurRadius: 8,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pet Magic Progress (${playerState.gamesPlayed} games played)',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: MaeveTheme.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        for (final tag in AffinityTag.values)
+                          Chip(
+                            avatar: const Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 16,
+                              color: MaeveTheme.purple,
+                            ),
+                            label: Text(
+                              '${tag.label}: ${playerState.affinityPoints(tag)}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showComingSoon(BuildContext context, String text) {
+    AudioService.instance.playTap();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+}
+
+class _WorldPreviewCard extends StatelessWidget {
+  const _WorldPreviewCard({
+    required this.cardKey,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final Key cardKey;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ToyCard(
+      tapKey: cardKey,
+      color: color,
+      borderRadius: 28,
+      depth: 7,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Icon(icon, color: color, size: 36),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.94),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maeve_runner/features/maze/maze_logic.dart';
 import 'package:maeve_runner/features/memory_match/memory_match_logic.dart';
@@ -154,8 +155,11 @@ void main() {
     test('word bank has at least 100 words with existing image assets', () {
       expect(SpellingLogic.wordBank.length, greaterThanOrEqualTo(100));
       for (final entry in SpellingLogic.wordBank) {
-        expect(File(entry.imageAsset).existsSync(), isTrue,
-            reason: 'Missing asset: ${entry.imageAsset}');
+        expect(
+          File(entry.imageAsset).existsSync(),
+          isTrue,
+          reason: 'Missing asset: ${entry.imageAsset}',
+        );
         expect(entry.distractors.length, 3);
         expect(entry.distractors, isNot(contains(entry.word)));
       }

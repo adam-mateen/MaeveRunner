@@ -49,11 +49,7 @@ class MazeCell {
 }
 
 class MazeGrid {
-  MazeGrid({
-    required this.rows,
-    required this.cols,
-    required this.cells,
-  });
+  MazeGrid({required this.rows, required this.cols, required this.cells});
 
   final int rows;
   final int cols;
@@ -205,10 +201,7 @@ class MazeGenerator {
 
       if (current.row > 0 && !visited[current.row - 1][current.col]) {
         neighbors.add(
-          _Neighbor(
-            MazePoint(current.row - 1, current.col),
-            MazeDirection.up,
-          ),
+          _Neighbor(MazePoint(current.row - 1, current.col), MazeDirection.up),
         );
       }
       if (current.col < cols - 1 && !visited[current.row][current.col + 1]) {

@@ -1,6 +1,10 @@
 import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
 import '../../app/audio_service.dart';
+import '../../app/player_state.dart';
+import '../../app/progress_service.dart';
 import '../../shared/widgets/celebration_dialog.dart';
 import '../../shared/widgets/game_scaffold.dart';
 import '../../shared/widgets/toy_button.dart';
@@ -77,14 +81,20 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
           final stars = _firstTryCorrect >= total - 1
               ? 3
               : _firstTryCorrect >= (total / 2).ceil()
-                  ? 2
-                  : 1;
+              ? 2
+              : 1;
+          final reward = ProgressService.instance.recordGameReward(
+            affinity: AffinityTag.scholar,
+            stars: stars,
+            baseCoins: 8 + (_firstTryCorrect ~/ 2),
+          );
           showCelebrationDialog(
             context: context,
             title: 'Spelling Star!',
             message: 'You got $_firstTryCorrect of $total on the first try!',
             accentColor: const Color(0xFF2E855B),
             stars: stars,
+            reward: reward,
             onPlayAgain: _startQuiz,
           );
         }
@@ -116,7 +126,7 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
     final question = _questions[_currentIndex];
 
     return GameScaffold(
-      title: 'Spelling Test',
+      title: 'Spell Fun',
       accentColor: const Color(0xFF2E855B),
       actions: [
         IconButton(
@@ -180,15 +190,9 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
                   colors: [Color(0xFFFDF5E8), Color(0xFFF6E8D8)],
                 ),
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: const Color(0xFF9BB89E),
-                  width: 2.5,
-                ),
+                border: Border.all(color: const Color(0xFF9BB89E), width: 2.5),
                 boxShadow: const [
-                  BoxShadow(
-                    color: Color(0xFFD8C3AE),
-                    offset: Offset(0, 6),
-                  ),
+                  BoxShadow(color: Color(0xFFD8C3AE), offset: Offset(0, 6)),
                 ],
               ),
               padding: const EdgeInsets.all(14),
@@ -203,7 +207,10 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
                             parent: animation,
                             curve: Curves.easeOutBack,
                           ),
-                          child: FadeTransition(opacity: animation, child: child),
+                          child: FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          ),
                         );
                       },
                       child: Container(

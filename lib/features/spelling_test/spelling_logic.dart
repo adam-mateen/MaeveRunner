@@ -21,16 +21,13 @@ class SpellingWord {
 }
 
 class SpellingQuestion {
-  const SpellingQuestion({
-    required this.target,
-    required this.choices,
-  });
+  const SpellingQuestion({required this.target, required this.choices});
 
   final SpellingWord target;
   final List<String> choices;
 }
 
-/// Pure Dart word bank (110 words) and quiz builder for the Spelling Test.
+/// Pure Dart word bank (110 words) and quiz builder for Spell Fun.
 class SpellingLogic {
   SpellingLogic._();
 

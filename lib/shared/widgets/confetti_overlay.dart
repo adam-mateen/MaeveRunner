@@ -1,5 +1,7 @@
 import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../../app/theme.dart';
 
 /// Pure-Flutter confetti burst overlay for victory celebrations.

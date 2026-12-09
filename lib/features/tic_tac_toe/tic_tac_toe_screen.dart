@@ -1,6 +1,10 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../../app/audio_service.dart';
+import '../../app/player_state.dart';
+import '../../app/progress_service.dart';
 import '../../app/theme.dart';
 import '../../shared/widgets/celebration_dialog.dart';
 import '../../shared/widgets/game_scaffold.dart';
@@ -76,8 +80,9 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
       _board[index] = _currentTurn;
       _result = TicTacToeLogic.evaluate(_board);
       if (!_result.isGameOver) {
-        _currentTurn =
-            _currentTurn == PlayerMark.x ? PlayerMark.o : PlayerMark.x;
+        _currentTurn = _currentTurn == PlayerMark.x
+            ? PlayerMark.o
+            : PlayerMark.x;
       }
     });
 
@@ -135,8 +140,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
       message = 'Strawberry Bunny lined up three in a row!';
       stars = 3;
     } else if (_result.winner == PlayerMark.o) {
-      title =
-          _mode == TicTacToeMode.twoPlayer ? 'Player O Wins!' : 'Bot Wins!';
+      title = _mode == TicTacToeMode.twoPlayer ? 'Player O Wins!' : 'Bot Wins!';
       message = _mode == TicTacToeMode.twoPlayer
           ? 'Blueberry Bear lined up three in a row!'
           : 'Blueberry Bear got three—want a rematch?';
@@ -147,6 +151,11 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
       stars = 2;
     }
 
+    final reward = ProgressService.instance.recordGameReward(
+      affinity: AffinityTag.glam,
+      stars: stars,
+    );
+
     final delayMs = _result.winningLine.isNotEmpty ? 580 : 250;
     Future<void>.delayed(Duration(milliseconds: delayMs), () {
       if (!mounted) return;
@@ -156,6 +165,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
         message: message,
         accentColor: const Color(0xFFFF5D8F),
         stars: stars,
+        reward: reward,
         onPlayAgain: _resetRound,
       );
     });
@@ -261,9 +271,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
                       child: Stack(
                         children: [
                           const Positioned.fill(
-                            child: CustomPaint(
-                              painter: _GinghamBoardPainter(),
-                            ),
+                            child: CustomPaint(painter: _GinghamBoardPainter()),
                           ),
                           Padding(
                             padding: const EdgeInsets.all(8),
@@ -272,14 +280,14 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
                               itemCount: 9,
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 3,
-                                crossAxisSpacing: 10,
-                                mainAxisSpacing: 10,
-                              ),
+                                    crossAxisCount: 3,
+                                    crossAxisSpacing: 10,
+                                    mainAxisSpacing: 10,
+                                  ),
                               itemBuilder: (context, index) {
                                 final mark = _board[index];
-                                final isWinningCell =
-                                    _result.winningLine.contains(index);
+                                final isWinningCell = _result.winningLine
+                                    .contains(index);
                                 return _PicnicTile(
                                   tileKey: Key('ttt_cell_$index'),
                                   mark: mark,
@@ -298,8 +306,9 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
                                     return CustomPaint(
                                       painter: _WinningRibbonPainter(
                                         winningLine: _result.winningLine,
-                                        progress: Curves.easeOutCubic
-                                            .transform(_winLineController.value),
+                                        progress: Curves.easeOutCubic.transform(
+                                          _winLineController.value,
+                                        ),
                                       ),
                                     );
                                   },
@@ -407,13 +416,17 @@ class _TokenDropState extends State<_TokenDrop>
 
     _offsetY = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: -16.0, end: 2.0)
-            .chain(CurveTween(curve: Curves.easeIn)),
+        tween: Tween(
+          begin: -16.0,
+          end: 2.0,
+        ).chain(CurveTween(curve: Curves.easeIn)),
         weight: 45,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: 2.0, end: 0.0)
-            .chain(CurveTween(curve: Curves.easeOut)),
+        tween: Tween(
+          begin: 2.0,
+          end: 0.0,
+        ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 55,
       ),
     ]).animate(_controller);
@@ -619,11 +632,7 @@ class _ScorePill extends StatelessWidget {
           width: active ? 2.5 : 1.5,
         ),
         boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            offset: Offset(0, 3),
-            blurRadius: 4,
-          ),
+          BoxShadow(color: Colors.black12, offset: Offset(0, 3), blurRadius: 4),
         ],
       ),
       child: Row(
