@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import '../../app/audio_service.dart';
 import '../../app/theme.dart';
+import 'toy_button.dart';
 
-/// Shared top bar and responsive body wrapper for all mini-games.
+/// Shared top bar, pastel gradient background, and audio controls for all games.
 class GameScaffold extends StatelessWidget {
   const GameScaffold({
     super.key,
@@ -19,6 +21,7 @@ class GameScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBodyBehindAppBar: false,
       appBar: AppBar(
         leading: Padding(
           padding: const EdgeInsets.all(6),
@@ -32,7 +35,10 @@ class GameScaffold extends StatelessWidget {
               child: InkWell(
                 key: const Key('back_home_button'),
                 customBorder: const CircleBorder(),
-                onTap: () => Navigator.of(context).pop(),
+                onTap: () {
+                  AudioService.instance.playTap();
+                  Navigator.of(context).pop();
+                },
                 child: const Icon(
                   Icons.arrow_back_rounded,
                   color: MaeveTheme.ink,
@@ -62,15 +68,34 @@ class GameScaffold extends StatelessWidget {
             ),
           ],
         ),
-        actions: actions,
+        actions: [
+          const Padding(
+            padding: EdgeInsets.only(right: 4),
+            child: AudioControlsBar(),
+          ),
+          ...?actions,
+        ],
       ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 820),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: body,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              MaeveTheme.background,
+              accentColor.withValues(alpha: 0.08),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: body,
+              ),
             ),
           ),
         ),

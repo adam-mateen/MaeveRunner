@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import '../../app/audio_service.dart';
 import '../../app/theme.dart';
 import '../../shared/widgets/celebration_dialog.dart';
 import '../../shared/widgets/game_scaffold.dart';
@@ -41,6 +42,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
   }
 
   void _changeMode(TicTacToeMode mode) {
+    AudioService.instance.playTap();
     _botTimer?.cancel();
     setState(() {
       _mode = mode;
@@ -54,6 +56,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
   void _handleTap(int index) {
     if (_result.isGameOver || _board[index] != null || _botThinking) return;
 
+    AudioService.instance.playTap();
     setState(() {
       _board[index] = _currentTurn;
       _result = TicTacToeLogic.evaluate(_board);
@@ -78,6 +81,7 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
           mode: _mode,
         );
         if (move != null) {
+          AudioService.instance.playTap();
           setState(() {
             _board[move] = PlayerMark.o;
             _result = TicTacToeLogic.evaluate(_board);
@@ -150,7 +154,10 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
           key: const Key('ttt_reset_button'),
           tooltip: 'New Round',
           icon: const Icon(Icons.refresh_rounded, size: 28),
-          onPressed: _resetRound,
+          onPressed: () {
+            AudioService.instance.playTap();
+            _resetRound();
+          },
         ),
       ],
       body: Column(
@@ -220,32 +227,61 @@ class _TicTacToeScreenState extends State<TicTacToeScreen> {
                     itemBuilder: (context, index) {
                       final mark = _board[index];
                       final isWinningCell = _result.winningLine.contains(index);
-                      return Material(
-                        color: isWinningCell
-                            ? MaeveTheme.sunny.withValues(alpha: 0.45)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        elevation: 3,
-                        child: InkWell(
-                          key: Key('ttt_cell_$index'),
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: isWinningCell
+                                ? [
+                                    const Color(0xFFFFF3B0),
+                                    MaeveTheme.sunny,
+                                  ]
+                                : [Colors.white, const Color(0xFFF6F7FB)],
+                          ),
                           borderRadius: BorderRadius.circular(24),
-                          onTap: () => _handleTap(index),
-                          child: Center(
-                            child: AnimatedScale(
-                              scale: mark == null ? 0.5 : 1.0,
-                              duration: const Duration(milliseconds: 160),
-                              child: mark == null
-                                  ? const SizedBox.shrink()
-                                  : Text(
-                                      mark == PlayerMark.x ? 'X' : 'O',
-                                      style: TextStyle(
-                                        fontSize: 56,
-                                        fontWeight: FontWeight.w900,
-                                        color: mark == PlayerMark.x
-                                            ? MaeveTheme.primary
-                                            : MaeveTheme.blue,
+                          boxShadow: [
+                            BoxShadow(
+                              color: isWinningCell
+                                  ? const Color(0xFFE0A800)
+                                  : Colors.black12,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(24),
+                          child: InkWell(
+                            key: Key('ttt_cell_$index'),
+                            borderRadius: BorderRadius.circular(24),
+                            onTap: () => _handleTap(index),
+                            child: Center(
+                              child: AnimatedScale(
+                                scale: mark == null ? 0.4 : 1.0,
+                                curve: Curves.elasticOut,
+                                duration: const Duration(milliseconds: 350),
+                                child: mark == null
+                                    ? const SizedBox.shrink()
+                                    : Text(
+                                        mark == PlayerMark.x ? 'X' : 'O',
+                                        style: TextStyle(
+                                          fontSize: 58,
+                                          fontWeight: FontWeight.w900,
+                                          color: mark == PlayerMark.x
+                                              ? MaeveTheme.primary
+                                              : MaeveTheme.blue,
+                                          shadows: const [
+                                            Shadow(
+                                              color: Colors.black12,
+                                              offset: Offset(0, 3),
+                                              blurRadius: 2,
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
+                              ),
                             ),
                           ),
                         ),
@@ -288,6 +324,13 @@ class _ScorePill extends StatelessWidget {
           color: active ? color : Colors.grey.shade300,
           width: active ? 2.5 : 1.5,
         ),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            offset: Offset(0, 3),
+            blurRadius: 4,
+          ),
+        ],
       ),
       child: Column(
         children: [

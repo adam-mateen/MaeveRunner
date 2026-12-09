@@ -23,3 +23,8 @@ flutter build appbundle --release
 
 ## Attributions
 - Spelling Test illustrations are from [OpenMoji](https://openmoji.org/) (CC BY-SA 4.0).
+- Background music tracks (CC0 1.0 Public Domain):
+  - *Town Theme RPG* by `cynicmusic` ([OpenGameArt](https://opengameart.org/content/town-theme-rpg))
+  - *It Takes A Hero* by `Zane Little` ([OpenGameArt](https://opengameart.org/content/it-takes-a-hero))
+  - *4 Chiptunes (Adventure)* #3 & #4 by `Juhani Junkala` ([OpenGameArt](https://opengameart.org/content/4-chiptunes-adventure))
+- 8-bit sound effects (`tap`, `flip`, `match`, `step`, `wrong`, `win`) are original synthesized `.wav` assets.

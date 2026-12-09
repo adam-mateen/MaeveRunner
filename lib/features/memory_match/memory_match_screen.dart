@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import '../../app/audio_service.dart';
 import '../../app/theme.dart';
 import '../../shared/widgets/celebration_dialog.dart';
 import '../../shared/widgets/game_scaffold.dart';
@@ -69,6 +71,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     final tapped = _cards[index];
     if (tapped.isFaceUp || tapped.isMatched) return;
 
+    AudioService.instance.playFlip();
     setState(() {
       _cards[index] = tapped.copyWith(isFaceUp: true);
     });
@@ -83,6 +86,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
     _moves++;
 
     if (_cards[firstIdx].pairId == _cards[index].pairId) {
+      AudioService.instance.playMatch();
       setState(() {
         _cards[firstIdx] = _cards[firstIdx].copyWith(isMatched: true);
         _cards[index] = _cards[index].copyWith(isMatched: true);
@@ -110,6 +114,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
       setState(() => _isChecking = true);
       _flipBackTimer = Timer(const Duration(milliseconds: 700), () {
         if (!mounted) return;
+        AudioService.instance.playWrong();
         setState(() {
           _cards[firstIdx] = _cards[firstIdx].copyWith(isFaceUp: false);
           _cards[index] = _cards[index].copyWith(isFaceUp: false);
@@ -129,7 +134,10 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
           key: const Key('memory_reset_button'),
           tooltip: 'New Game',
           icon: const Icon(Icons.refresh_rounded, size: 28),
-          onPressed: _startNewGame,
+          onPressed: () {
+            AudioService.instance.playTap();
+            _startNewGame();
+          },
         ),
       ],
       body: Column(
@@ -142,6 +150,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
             ],
             selected: {_difficulty},
             onSelectionChanged: (sel) {
+              AudioService.instance.playTap();
               setState(() => _difficulty = sel.first);
               _startNewGame();
             },
@@ -167,7 +176,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
               builder: (context, constraints) {
                 final cols = _difficulty.cols;
                 final rows = _difficulty.rows;
-                final spacing = 10.0;
+                const spacing = 10.0;
                 final cardWidth =
                     (constraints.maxWidth - (cols - 1) * spacing) / cols;
                 final cardHeight =
@@ -193,39 +202,13 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
                       return Semantics(
                         label: showFront ? sym.label : 'Hidden card',
                         button: true,
-                        child: Material(
-                          color: showFront
-                              ? (card.isMatched
-                                  ? sym.color.withValues(alpha: 0.16)
-                                  : Colors.white)
-                              : MaeveTheme.purple,
-                          borderRadius: BorderRadius.circular(18),
-                          elevation: showFront ? 2 : 4,
-                          child: InkWell(
-                            key: Key('memory_card_$index'),
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: () => _onCardTap(index),
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 220),
-                              child: showFront
-                                  ? Center(
-                                      key: ValueKey('front_${card.id}'),
-                                      child: Icon(
-                                        sym.icon,
-                                        color: sym.color,
-                                        size: 38,
-                                      ),
-                                    )
-                                  : Center(
-                                      key: ValueKey('back_${card.id}'),
-                                      child: Icon(
-                                        Icons.question_mark_rounded,
-                                        color: Colors.white
-                                            .withValues(alpha: 0.85),
-                                        size: 30,
-                                      ),
-                                    ),
-                            ),
+                        child: GestureDetector(
+                          key: Key('memory_card_$index'),
+                          onTap: () => _onCardTap(index),
+                          child: _FlipCardView(
+                            showFront: showFront,
+                            isMatched: card.isMatched,
+                            symbol: sym,
                           ),
                         ),
                       );
@@ -237,6 +220,107 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _FlipCardView extends StatelessWidget {
+  const _FlipCardView({
+    required this.showFront,
+    required this.isMatched,
+    required this.symbol,
+  });
+
+  final bool showFront;
+  final bool isMatched;
+  final _CardSymbol symbol;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: showFront ? 1.0 : 0.0),
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutBack,
+      builder: (context, value, _) {
+        final angle = value * math.pi;
+        final isFrontSide = angle >= math.pi / 2;
+        final transform = Matrix4.identity()
+          ..setEntry(3, 2, 0.0015)
+          ..rotateY(angle);
+
+        return Transform(
+          alignment: Alignment.center,
+          transform: transform,
+          child: isFrontSide
+              ? Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.diagonal3Values(-1.0, 1.0, 1.0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: isMatched
+                            ? [
+                                symbol.color.withValues(alpha: 0.22),
+                                symbol.color.withValues(alpha: 0.10),
+                              ]
+                            : [Colors.white, const Color(0xFFF6F7FB)],
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isMatched
+                            ? symbol.color.withValues(alpha: 0.7)
+                            : Colors.grey.shade200,
+                        width: 2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: isMatched
+                              ? symbol.color.withValues(alpha: 0.25)
+                              : Colors.black12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Icon(
+                        symbol.icon,
+                        color: symbol.color,
+                        size: 38,
+                      ),
+                    ),
+                  ),
+                )
+              : Container(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFA07AE0), MaeveTheme.purple],
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.35),
+                      width: 1.5,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0xFF633FA3),
+                        offset: Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.auto_awesome_rounded,
+                      color: Colors.white.withValues(alpha: 0.85),
+                      size: 30,
+                    ),
+                  ),
+                ),
+        );
+      },
     );
   }
 }

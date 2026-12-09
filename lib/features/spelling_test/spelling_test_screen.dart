@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import '../../app/audio_service.dart';
 import '../../app/theme.dart';
 import '../../shared/widgets/celebration_dialog.dart';
 import '../../shared/widgets/game_scaffold.dart';
+import '../../shared/widgets/toy_button.dart';
 import 'spelling_logic.dart';
 
 class SpellingTestScreen extends StatefulWidget {
@@ -44,6 +46,7 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
     final question = _questions[_currentIndex];
 
     if (choice == question.target.word) {
+      AudioService.instance.playMatch();
       setState(() {
         _solvedCurrent = true;
         if (!_hadWrongAttempt) {
@@ -80,6 +83,7 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
         }
       });
     } else {
+      AudioService.instance.playWrong();
       setState(() {
         _hadWrongAttempt = true;
         _wrongSelections.add(choice);
@@ -100,7 +104,10 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
           key: const Key('spelling_reset_button'),
           tooltip: 'Restart Quiz',
           icon: const Icon(Icons.refresh_rounded, size: 28),
-          onPressed: _startQuiz,
+          onPressed: () {
+            AudioService.instance.playTap();
+            _startQuiz();
+          },
         ),
       ],
       body: Column(
@@ -113,6 +120,7 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
             ],
             selected: {_difficulty},
             onSelectionChanged: (sel) {
+              AudioService.instance.playTap();
               setState(() => _difficulty = sel.first);
               _startQuiz();
             },
@@ -144,23 +152,38 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: Image.asset(
-                      question.target.imageAsset,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.image_rounded,
-                          size: 96,
-                          color: MaeveTheme.blue,
-                        );
-                      },
-                    ),
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Colors.white, Color(0xFFF1F7FF)],
+                ),
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black12,
+                    offset: Offset(0, 6),
+                    blurRadius: 12,
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.all(18),
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 260),
+                  child: Image.asset(
+                    question.target.imageAsset,
+                    key: ValueKey(question.target.word),
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Icon(
+                        Icons.image_rounded,
+                        size: 96,
+                        color: MaeveTheme.blue,
+                      );
+                    },
                   ),
                 ),
               ),
@@ -223,44 +246,34 @@ class _ChoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color bg;
-    final Color fg;
+    final Color cardColor;
+    final Color textColor;
     if (isCorrect) {
-      bg = MaeveTheme.green;
-      fg = Colors.white;
+      cardColor = MaeveTheme.green;
+      textColor = Colors.white;
     } else if (isWrong) {
-      bg = Colors.grey.shade300;
-      fg = Colors.black45;
+      cardColor = const Color(0xFFDDE1E8);
+      textColor = Colors.black45;
     } else {
-      bg = Colors.white;
-      fg = MaeveTheme.ink;
+      cardColor = MaeveTheme.blue;
+      textColor = Colors.white;
     }
 
-    return ElevatedButton(
-      key: Key('spelling_choice_$word'),
-      onPressed: isWrong ? null : onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: bg,
-        foregroundColor: fg,
-        elevation: isWrong ? 0 : 3,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: isCorrect
-                ? MaeveTheme.green
-                : isWrong
-                    ? Colors.grey.shade300
-                    : MaeveTheme.blue.withValues(alpha: 0.35),
-            width: 2,
+    return ToyCard(
+      tapKey: Key('spelling_choice_$word'),
+      color: cardColor,
+      borderRadius: 20,
+      depth: isWrong ? 1 : 5,
+      onTap: isWrong ? null : onPressed,
+      child: Center(
+        child: Text(
+          word,
+          style: TextStyle(
+            color: textColor,
+            fontSize: 22,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.5,
           ),
-        ),
-      ),
-      child: Text(
-        word,
-        style: const TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 1.5,
         ),
       ),
     );

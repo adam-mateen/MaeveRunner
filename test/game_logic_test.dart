@@ -167,4 +167,24 @@ void main() {
       expect(quiz.length, 20);
     });
   });
+
+  group('Audio assets', () {
+    test('all music and 8-bit SFX assets exist on disk', () {
+      const assets = [
+        'assets/audio/music/town_theme.mp3',
+        'assets/audio/music/it_takes_a_hero.mp3',
+        'assets/audio/music/chiptune_adventure_3.mp3',
+        'assets/audio/music/chiptune_adventure_4.mp3',
+        'assets/audio/sfx/tap.wav',
+        'assets/audio/sfx/flip.wav',
+        'assets/audio/sfx/match.wav',
+        'assets/audio/sfx/step.wav',
+        'assets/audio/sfx/wrong.wav',
+        'assets/audio/sfx/win.wav',
+      ];
+      for (final path in assets) {
+        expect(File(path).existsSync(), isTrue, reason: 'Missing audio: $path');
+      }
+    });
+  });
 }

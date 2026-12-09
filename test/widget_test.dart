@@ -103,4 +103,20 @@ void main() {
     expect(find.text('Which word matches the picture?'), findsOneWidget);
     expect(find.text('1 / 20'), findsOneWidget);
   });
+
+  testWidgets('Audio mute and track switcher controls work on home screen', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaeveRunnerApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Town Theme'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('music_track_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('It Takes A Hero'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('audio_mute_button')));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.volume_off_rounded), findsOneWidget);
+  });
 }

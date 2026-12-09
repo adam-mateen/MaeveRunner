@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../app/audio_service.dart';
 import '../../app/theme.dart';
 import '../../shared/widgets/celebration_dialog.dart';
 import '../../shared/widgets/game_scaffold.dart';
@@ -99,6 +100,7 @@ class _MazeScreenState extends State<MazeScreen> {
 
   void _advanceTo(MazePoint next) {
     if (_won || next == _player) return;
+    AudioService.instance.playStep();
     setState(() {
       _player = next;
       _trail.add(next);
@@ -182,6 +184,7 @@ class _MazeScreenState extends State<MazeScreen> {
   }
 
   void _toggleHint() {
+    AudioService.instance.playTap();
     setState(() {
       if (_hintPath.isEmpty) {
         _hintPath = _maze.shortestPath(_player, _maze.goal);
@@ -437,36 +440,44 @@ class _MazePainter extends CustomPainter {
       const Color(0xFFFF9F1C),
     );
 
-    // Draw walls.
+    // Draw walls with soft 3D shadow.
+    final wallShadowPaint = Paint()
+      ..color = Colors.black12
+      ..strokeWidth = (cellW * 0.16).clamp(3.0, 7.0)
+      ..strokeCap = StrokeCap.round;
+
     final wallPaint = Paint()
       ..color = MaeveTheme.ink
       ..strokeWidth = (cellW * 0.12).clamp(2.0, 5.0)
       ..strokeCap = StrokeCap.round;
 
-    for (var r = 0; r < maze.rows; r++) {
-      for (var c = 0; c < maze.cols; c++) {
-        final cell = maze.cells[r][c];
-        final x = c * cellW;
-        final y = r * cellH;
-        if (cell.topWall) {
-          canvas.drawLine(Offset(x, y), Offset(x + cellW, y), wallPaint);
-        }
-        if (cell.rightWall) {
-          canvas.drawLine(
-            Offset(x + cellW, y),
-            Offset(x + cellW, y + cellH),
-            wallPaint,
-          );
-        }
-        if (cell.bottomWall) {
-          canvas.drawLine(
-            Offset(x, y + cellH),
-            Offset(x + cellW, y + cellH),
-            wallPaint,
-          );
-        }
-        if (cell.leftWall) {
-          canvas.drawLine(Offset(x, y), Offset(x, y + cellH), wallPaint);
+    for (final paint in [wallShadowPaint, wallPaint]) {
+      final dy = identical(paint, wallShadowPaint) ? 2.0 : 0.0;
+      for (var r = 0; r < maze.rows; r++) {
+        for (var c = 0; c < maze.cols; c++) {
+          final cell = maze.cells[r][c];
+          final x = c * cellW;
+          final y = r * cellH + dy;
+          if (cell.topWall) {
+            canvas.drawLine(Offset(x, y), Offset(x + cellW, y), paint);
+          }
+          if (cell.rightWall) {
+            canvas.drawLine(
+              Offset(x + cellW, y),
+              Offset(x + cellW, y + cellH),
+              paint,
+            );
+          }
+          if (cell.bottomWall) {
+            canvas.drawLine(
+              Offset(x, y + cellH),
+              Offset(x + cellW, y + cellH),
+              paint,
+            );
+          }
+          if (cell.leftWall) {
+            canvas.drawLine(Offset(x, y), Offset(x, y + cellH), paint);
+          }
         }
       }
     }
