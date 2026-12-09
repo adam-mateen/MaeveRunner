@@ -28,8 +28,18 @@ class _HairSalonScreenState extends State<HairSalonScreen> {
     0xFF4D96FF,
   ];
 
+  static const List<(String, String)> _accessories = [
+    ('none', 'None'),
+    ('pink_bow', 'Pink Bow'),
+    ('star_clip', 'Star Clip'),
+    ('crown', 'Crown'),
+    ('butterfly_clip', 'Butterfly'),
+  ];
+
   HairTool _activeTool = HairTool.cut;
   int _selectedDye = _dyePalette[4];
+  bool _challengeMode = false;
+  int _challengeIndex = 0;
   late HairDesign _draft;
   late AvatarConfig _previewAvatar;
   final List<HairDesign> _undoStack = [];
@@ -88,9 +98,13 @@ class _HairSalonScreenState extends State<HairSalonScreen> {
     ProgressService.instance.updateState(
       cur.copyWith(avatar: updatedAvatar.toJson()),
     );
+    final challenge = HairSalonLogic.challenges[_challengeIndex];
+    final stars = _challengeMode
+        ? (HairSalonLogic.matchesChallenge(_draft, challenge) ? 3 : 2)
+        : 3;
     final reward = ProgressService.instance.recordGameReward(
       affinity: AffinityTag.glam,
-      stars: 3,
+      stars: stars,
       baseCoins: 6,
     );
 
@@ -99,9 +113,16 @@ class _HairSalonScreenState extends State<HairSalonScreen> {
       title: 'Fabulous Hair!',
       message: 'Your Avatar is rocking her new hairstyle!',
       accentColor: const Color(0xFFA855F7),
-      stars: 3,
+      stars: stars,
       reward: reward,
-      onPlayAgain: () {},
+      onPlayAgain: () {
+        if (_challengeMode) {
+          setState(() {
+            _challengeIndex =
+                (_challengeIndex + 1) % HairSalonLogic.challenges.length;
+          });
+        }
+      },
     );
   }
 
@@ -229,6 +250,107 @@ class _HairSalonScreenState extends State<HairSalonScreen> {
                                       ),
                                     ),
                                 ],
+                              ),
+                              const SizedBox(height: 10),
+                              const Text('Highlights',
+                                  style: TextStyle(fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  ActionChip(
+                                    key: const Key('hair_highlight_clear'),
+                                    label: const Text('None'),
+                                    onPressed: () {
+                                      AudioService.instance.playTap();
+                                      final next =
+                                          _draft.copyWith(clearHighlight: true);
+                                      setState(() {
+                                        _draft = next;
+                                        _previewAvatar =
+                                            _previewAvatar.copyWith(hair: next);
+                                      });
+                                    },
+                                  ),
+                                  for (final c in _dyePalette)
+                                    GestureDetector(
+                                      key: Key('hair_highlight_$c'),
+                                      onTap: () {
+                                        AudioService.instance.playTap();
+                                        final next = _draft.copyWith(
+                                          highlightColorValue: c,
+                                        );
+                                        setState(() {
+                                          _draft = next;
+                                          _previewAvatar = _previewAvatar
+                                              .copyWith(hair: next);
+                                        });
+                                      },
+                                      child: Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: BoxDecoration(
+                                          color: Color(c),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color:
+                                                _draft.highlightColorValue == c
+                                                    ? MaeveTheme.ink
+                                                    : Colors.grey.shade300,
+                                            width:
+                                                _draft.highlightColorValue == c
+                                                    ? 3
+                                                    : 1.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              const Text('Hair Clips & Bows',
+                                  style: TextStyle(fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final (id, label) in _accessories)
+                                    ChoiceChip(
+                                      key: Key('hair_acc_$id'),
+                                      label: Text(label),
+                                      selected: _draft.accessoryId == id,
+                                      onSelected: (_) {
+                                        AudioService.instance.playTap();
+                                        final next =
+                                            _draft.copyWith(accessoryId: id);
+                                        setState(() {
+                                          _draft = next;
+                                          _previewAvatar = _previewAvatar
+                                              .copyWith(hair: next);
+                                        });
+                                      },
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              FilterChip(
+                                key: const Key('hair_challenge_toggle'),
+                                avatar: const Icon(
+                                  Icons.emoji_events_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  _challengeMode
+                                      ? 'Order: ${HairSalonLogic.challenges[_challengeIndex].title}'
+                                      : 'Salon Challenge',
+                                ),
+                                selected: _challengeMode,
+                                onSelected: (v) {
+                                  AudioService.instance.playTap();
+                                  setState(() => _challengeMode = v);
+                                },
                               ),
                             ],
                           ),

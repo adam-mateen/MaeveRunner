@@ -39,11 +39,15 @@ void main() {
         activeScene: HouseScene.bedroom,
         isNight: true,
         christmasLightsOn: true,
+        bedFrame: BedFrameId.princessCanopy,
+        twinEnabled: true,
       );
       final restored = DreamHouseState.fromJson(starter.toJson());
       expect(restored.activeScene, HouseScene.bedroom);
       expect(restored.isNight, isTrue);
       expect(restored.christmasLightsOn, isTrue);
+      expect(restored.bedFrame, BedFrameId.princessCanopy);
+      expect(restored.twinEnabled, isTrue);
       expect(restored.exteriorItems.length, 2);
       expect(restored.bedroomItems.length, 3);
 

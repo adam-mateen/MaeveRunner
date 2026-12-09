@@ -308,10 +308,32 @@ class AvatarPainter extends CustomPainter {
           }
         }
       case ShirtPattern.hearts:
+        for (double y = 140; y < 196; y += 18) {
+          for (double x = 64; x < 140; x += 18) {
+            final heart = Path()
+              ..moveTo(x, y + 4)
+              ..cubicTo(x - 6, y - 2, x - 5, y - 8, x, y - 3)
+              ..cubicTo(x + 5, y - 8, x + 6, y - 2, x, y + 4);
+            canvas.drawPath(heart, p);
+          }
+        }
       case ShirtPattern.stars:
-        for (double y = 140; y < 196; y += 16) {
-          for (double x = 62; x < 140; x += 18) {
-            canvas.drawCircle(Offset(x, y), 3.5, p);
+        for (double y = 142; y < 196; y += 18) {
+          for (double x = 64; x < 140; x += 18) {
+            final star = Path();
+            for (var i = 0; i < 10; i++) {
+              final r = i.isEven ? 5.0 : 2.3;
+              final angle = -math.pi / 2 + i * math.pi / 5;
+              final px = x + math.cos(angle) * r;
+              final py = y + math.sin(angle) * r;
+              if (i == 0) {
+                star.moveTo(px, py);
+              } else {
+                star.lineTo(px, py);
+              }
+            }
+            star.close();
+            canvas.drawPath(star, p);
           }
         }
       case ShirtPattern.tieDye:

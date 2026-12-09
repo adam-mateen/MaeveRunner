@@ -356,18 +356,59 @@ class BedroomPainter extends CustomPainter {
       }
     }
 
-    // 5. Cozy Bed (right-center)
+    // 5. Cozy Bed (right-center) with distinct BedFrameId styles
     final bedRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(w * 0.56, h * 0.50, w * 0.32, h * 0.22),
       const Radius.circular(14),
     );
-    // Headboard
-    final headRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.78, h * 0.42, w * 0.10, h * 0.24),
-      const Radius.circular(12),
-    );
-    canvas.drawRRect(headRect, Paint()..color = const Color(0xFFC89B7B));
-    canvas.drawRRect(headRect, outline);
+    switch (house.bedFrame) {
+      case BedFrameId.cloudFrame:
+        for (final offset in [
+          Offset(w * 0.80, h * 0.44),
+          Offset(w * 0.85, h * 0.41),
+          Offset(w * 0.87, h * 0.46),
+        ]) {
+          canvas.drawCircle(offset, 18, Paint()..color = Colors.white);
+          canvas.drawCircle(offset, 18, outline);
+        }
+        canvas.drawCircle(Offset(w * 0.57, h * 0.53), 12, Paint()..color = Colors.white);
+        canvas.drawCircle(Offset(w * 0.57, h * 0.53), 12, outline);
+      case BedFrameId.princessCanopy:
+        final postPaint = Paint()..color = const Color(0xFFFFD166);
+        final leftPost = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.56, h * 0.24, 8, h * 0.48),
+          const Radius.circular(4),
+        );
+        final rightPost = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.86, h * 0.24, 8, h * 0.48),
+          const Radius.circular(4),
+        );
+        canvas.drawRRect(leftPost, postPaint);
+        canvas.drawRRect(leftPost, outline);
+        canvas.drawRRect(rightPost, postPaint);
+        canvas.drawRRect(rightPost, outline);
+        final canopy = Path()
+          ..moveTo(w * 0.55, h * 0.26)
+          ..quadraticBezierTo(w * 0.72, h * 0.16, w * 0.89, h * 0.26)
+          ..lineTo(w * 0.86, h * 0.33)
+          ..quadraticBezierTo(w * 0.72, h * 0.26, w * 0.58, h * 0.33)
+          ..close();
+        canvas.drawPath(canopy, Paint()..color = const Color(0xFFFFB6D9));
+        canvas.drawPath(canopy, outline);
+      case BedFrameId.woodenSleigh:
+        final headRect = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.78, h * 0.42, w * 0.10, h * 0.24),
+          const Radius.circular(12),
+        );
+        final footRect = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.55, h * 0.48, w * 0.04, h * 0.22),
+          const Radius.circular(8),
+        );
+        canvas.drawRRect(headRect, Paint()..color = const Color(0xFFC89B7B));
+        canvas.drawRRect(headRect, outline);
+        canvas.drawRRect(footRect, Paint()..color = const Color(0xFFC89B7B));
+        canvas.drawRRect(footRect, outline);
+    }
     // Blanket
     canvas.drawRRect(bedRect, Paint()..color = house.beddingTheme.color);
     canvas.drawRRect(bedRect, outline);

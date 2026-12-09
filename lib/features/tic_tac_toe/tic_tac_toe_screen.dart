@@ -22,6 +22,9 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
   List<PlayerMark?> _board = List<PlayerMark?>.filled(9, null);
   PlayerMark _currentTurn = PlayerMark.x;
   TicTacToeMode _mode = TicTacToeMode.botEasy;
+  bool _noTieMode = false;
+  final List<int> _xQueue = [];
+  final List<int> _oQueue = [];
   TicTacToeResult _result = const TicTacToeResult();
   bool _botThinking = false;
   Timer? _botTimer;
@@ -53,6 +56,8 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
     _winLineController.reset();
     setState(() {
       _board = List<PlayerMark?>.filled(9, null);
+      _xQueue.clear();
+      _oQueue.clear();
       _currentTurn = PlayerMark.x;
       _result = const TicTacToeResult();
       _botThinking = false;
@@ -77,7 +82,12 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
 
     AudioService.instance.playFlip();
     setState(() {
-      _board[index] = _currentTurn;
+      if (_noTieMode) {
+        final q = _currentTurn == PlayerMark.x ? _xQueue : _oQueue;
+        TicTacToeLogic.applyVanishingMove(_board, q, _currentTurn, index);
+      } else {
+        _board[index] = _currentTurn;
+      }
       _result = TicTacToeLogic.evaluate(_board);
       if (!_result.isGameOver) {
         _currentTurn = _currentTurn == PlayerMark.x
@@ -103,7 +113,16 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
         if (move != null) {
           AudioService.instance.playFlip();
           setState(() {
-            _board[move] = PlayerMark.o;
+            if (_noTieMode) {
+              TicTacToeLogic.applyVanishingMove(
+                _board,
+                _oQueue,
+                PlayerMark.o,
+                move,
+              );
+            } else {
+              _board[move] = PlayerMark.o;
+            }
             _result = TicTacToeLogic.evaluate(_board);
             _currentTurn = PlayerMark.x;
             _botThinking = false;
@@ -192,27 +211,46 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
       ],
       body: Column(
         children: [
-          SegmentedButton<TicTacToeMode>(
-            key: const Key('ttt_mode_selector'),
-            segments: const [
-              ButtonSegment(
-                value: TicTacToeMode.botEasy,
-                label: Text('Easy Bot'),
-                icon: Icon(Icons.smart_toy_outlined),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SegmentedButton<TicTacToeMode>(
+                key: const Key('ttt_mode_selector'),
+                segments: const [
+                  ButtonSegment(
+                    value: TicTacToeMode.botEasy,
+                    label: Text('Easy Bot'),
+                    icon: Icon(Icons.smart_toy_outlined),
+                  ),
+                  ButtonSegment(
+                    value: TicTacToeMode.botSmart,
+                    label: Text('Smart Bot'),
+                    icon: Icon(Icons.psychology_rounded),
+                  ),
+                  ButtonSegment(
+                    value: TicTacToeMode.twoPlayer,
+                    label: Text('2 Players'),
+                    icon: Icon(Icons.people_rounded),
+                  ),
+                ],
+                selected: {_mode},
+                onSelectionChanged: (selection) => _changeMode(selection.first),
               ),
-              ButtonSegment(
-                value: TicTacToeMode.botSmart,
-                label: Text('Smart Bot'),
-                icon: Icon(Icons.psychology_rounded),
-              ),
-              ButtonSegment(
-                value: TicTacToeMode.twoPlayer,
-                label: Text('2 Players'),
-                icon: Icon(Icons.people_rounded),
+              FilterChip(
+                key: const Key('ttt_notie_toggle'),
+                avatar: const Icon(Icons.auto_fix_high_rounded, size: 18),
+                label: const Text('No-Tie (3 Max)'),
+                selected: _noTieMode,
+                onSelected: (v) {
+                  AudioService.instance.playTap();
+                  setState(() => _noTieMode = v);
+                  _resetRound();
+                },
               ),
             ],
-            selected: {_mode},
-            onSelectionChanged: (selection) => _changeMode(selection.first),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -290,11 +328,23 @@ class _TicTacToeScreenState extends State<TicTacToeScreen>
                                 final mark = _board[index];
                                 final isWinningCell = _result.winningLine
                                     .contains(index);
-                                return _PicnicTile(
-                                  tileKey: Key('ttt_cell_$index'),
-                                  mark: mark,
-                                  isWinningCell: isWinningCell,
-                                  onTap: () => _handleTap(index),
+                                final isFading =
+                                    _noTieMode &&
+                                    !_result.isGameOver &&
+                                    ((mark == PlayerMark.x &&
+                                            _xQueue.length >= 3 &&
+                                            _xQueue.first == index) ||
+                                        (mark == PlayerMark.o &&
+                                            _oQueue.length >= 3 &&
+                                            _oQueue.first == index));
+                                return Opacity(
+                                  opacity: isFading ? 0.45 : 1.0,
+                                  child: _PicnicTile(
+                                    tileKey: Key('ttt_cell_$index'),
+                                    mark: mark,
+                                    isWinningCell: isWinningCell,
+                                    onTap: () => _handleTap(index),
+                                  ),
                                 );
                               },
                             ),

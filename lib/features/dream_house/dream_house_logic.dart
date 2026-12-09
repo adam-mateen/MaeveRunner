@@ -106,6 +106,15 @@ class DreamHouseState {
     this.bedFrame = BedFrameId.cloudFrame,
     this.beddingTheme = BeddingThemeId.pastelStars,
     this.lampOn = true,
+    this.twinEnabled = false,
+    this.twinAvatar = const {
+      'hairStyle': 'ponytail',
+      'hairColorValue': 0xFF7B4B2A,
+      'skinToneValue': 0xFFF3C6A5,
+      'eyeColorValue': 0xFF3E6B48,
+      'shirtStyle': 'longSleeve',
+      'shirtColorValue': 0xFF8B7FF0,
+    },
     this.exteriorItems = const [],
     this.bedroomItems = const [],
   });
@@ -119,6 +128,8 @@ class DreamHouseState {
   final BedFrameId bedFrame;
   final BeddingThemeId beddingTheme;
   final bool lampOn;
+  final bool twinEnabled;
+  final Map<String, dynamic> twinAvatar;
   final List<PlacedDecorItem> exteriorItems;
   final List<PlacedDecorItem> bedroomItems;
 
@@ -182,6 +193,8 @@ class DreamHouseState {
     BedFrameId? bedFrame,
     BeddingThemeId? beddingTheme,
     bool? lampOn,
+    bool? twinEnabled,
+    Map<String, dynamic>? twinAvatar,
     List<PlacedDecorItem>? exteriorItems,
     List<PlacedDecorItem>? bedroomItems,
   }) {
@@ -195,6 +208,8 @@ class DreamHouseState {
       bedFrame: bedFrame ?? this.bedFrame,
       beddingTheme: beddingTheme ?? this.beddingTheme,
       lampOn: lampOn ?? this.lampOn,
+      twinEnabled: twinEnabled ?? this.twinEnabled,
+      twinAvatar: twinAvatar ?? this.twinAvatar,
       exteriorItems: exteriorItems ?? this.exteriorItems,
       bedroomItems: bedroomItems ?? this.bedroomItems,
     );
@@ -210,6 +225,8 @@ class DreamHouseState {
         'bedFrame': bedFrame.name,
         'beddingTheme': beddingTheme.name,
         'lampOn': lampOn,
+        'twinEnabled': twinEnabled,
+        'twinAvatar': twinAvatar,
         'exteriorItems': [for (final i in exteriorItems) i.toJson()],
         'bedroomItems': [for (final i in bedroomItems) i.toJson()],
       };
@@ -245,6 +262,17 @@ class DreamHouseState {
         orElse: () => BeddingThemeId.pastelStars,
       ),
       lampOn: json['lampOn'] != false,
+      twinEnabled: json['twinEnabled'] == true,
+      twinAvatar: json['twinAvatar'] is Map<String, dynamic>
+          ? Map<String, dynamic>.from(json['twinAvatar'] as Map)
+          : const {
+              'hairStyle': 'ponytail',
+              'hairColorValue': 0xFF7B4B2A,
+              'skinToneValue': 0xFFF3C6A5,
+              'eyeColorValue': 0xFF3E6B48,
+              'shirtStyle': 'longSleeve',
+              'shirtColorValue': 0xFF8B7FF0,
+            },
       exteriorItems: [
         if (extRaw is List)
           for (final i in extRaw)

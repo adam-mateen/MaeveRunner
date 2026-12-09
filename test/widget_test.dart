@@ -231,6 +231,18 @@ void main() {
 
     expect(find.byKey(const Key('pet_feed_button')), findsOneWidget);
     await tester.tap(find.byKey(const Key('pet_feed_button')));
+    await tester.tap(find.byKey(const Key('pet_clean_button')));
+    await tester.pumpAndSettle();
+    if (find.byKey(const Key('pet_bubble_0')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('pet_bubble_0')));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(const Key('pet_album_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pet Sticker Album'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.byKey(const Key('pet_lights_button')));
     await tester.pumpAndSettle();
     expect(find.text('Zzz...'), findsOneWidget);
@@ -272,5 +284,54 @@ void main() {
     expect(find.byKey(const Key('pet_medicine_button')), findsOneWidget);
     await tester.tap(find.byKey(const Key('back_home_button')));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('Upgrade Pack flows work on tablet (960x1200) and phone (360x640)', (
+    WidgetTester tester,
+  ) async {
+    for (final size in const [Size(960, 1200), Size(360, 640)]) {
+      ProgressService.instance.resetForTest();
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(const MaeveRunnerApp());
+      await tester.pumpAndSettle();
+
+      // Tic-Tac-Toe No-Tie toggle
+      await tester.tap(find.byKey(const Key('game_card_tic_tac_toe')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('ttt_notie_toggle')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('back_home_button')));
+      await tester.pumpAndSettle();
+
+      // Spell Fun Missing Letter toggle
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('game_card_spelling')),
+        200,
+      );
+      await tester.tap(find.byKey(const Key('game_card_spelling')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('spelling_missing_letter_toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('spelling_masked_word')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('back_home_button')));
+      await tester.pumpAndSettle();
+
+      // Dream House Twin toggle
+      await tester.tap(find.text('My World'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('world_card_house')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('house_twin_toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('house_twin_avatar')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('back_home_button')));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
   });
 }

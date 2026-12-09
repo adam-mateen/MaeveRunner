@@ -21,6 +21,7 @@ class SpellingTestScreen extends StatefulWidget {
 
 class _SpellingTestScreenState extends State<SpellingTestScreen> {
   SpellingDifficulty _difficulty = SpellingDifficulty.all;
+  SpellingMode _mode = SpellingMode.wholeWord;
   late List<SpellingQuestion> _questions;
   int _currentIndex = 0;
   int _firstTryCorrect = 0;
@@ -38,14 +39,16 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
 
   void _startQuiz() {
     setState(() {
-      _questions = SpellingLogic.buildQuiz(_difficulty);
+      _questions = SpellingLogic.buildQuiz(_difficulty, mode: _mode);
       _currentIndex = 0;
       _firstTryCorrect = 0;
       _hadWrongAttempt = false;
       _solvedCurrent = false;
       _pipMood = _PipMood.curious;
       _wrongSelections.clear();
-      _feedback = 'Which word matches the picture?';
+      _feedback = _mode == SpellingMode.missingLetter
+          ? 'Which letter completes the word?'
+          : 'Which word matches the picture?';
     });
   }
 
@@ -53,7 +56,7 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
     if (_solvedCurrent) return;
     final question = _questions[_currentIndex];
 
-    if (choice == question.target.word) {
+    if (choice == question.correctChoice) {
       AudioService.instance.playMatch();
       setState(() {
         _solvedCurrent = true;
@@ -74,7 +77,9 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
             _solvedCurrent = false;
             _pipMood = _PipMood.curious;
             _wrongSelections.clear();
-            _feedback = 'Which word matches the picture?';
+            _feedback = _mode == SpellingMode.missingLetter
+                ? 'Which letter completes the word?'
+                : 'Which word matches the picture?';
           });
         } else {
           final total = _questions.length;
@@ -141,18 +146,41 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
       ],
       body: Column(
         children: [
-          SegmentedButton<SpellingDifficulty>(
-            key: const Key('spelling_difficulty_selector'),
-            segments: [
-              for (final diff in SpellingDifficulty.values)
-                ButtonSegment(value: diff, label: Text(diff.label)),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SegmentedButton<SpellingDifficulty>(
+                key: const Key('spelling_difficulty_selector'),
+                segments: [
+                  for (final diff in SpellingDifficulty.values)
+                    ButtonSegment(value: diff, label: Text(diff.label)),
+                ],
+                selected: {_difficulty},
+                onSelectionChanged: (sel) {
+                  AudioService.instance.playTap();
+                  setState(() => _difficulty = sel.first);
+                  _startQuiz();
+                },
+              ),
+              FilterChip(
+                key: const Key('spelling_missing_letter_toggle'),
+                avatar: const Icon(Icons.abc_rounded, size: 18),
+                label: const Text('Missing Letter'),
+                selected: _mode == SpellingMode.missingLetter,
+                onSelected: (v) {
+                  AudioService.instance.playTap();
+                  setState(
+                    () => _mode = v
+                        ? SpellingMode.missingLetter
+                        : SpellingMode.wholeWord,
+                  );
+                  _startQuiz();
+                },
+              ),
             ],
-            selected: {_difficulty},
-            onSelectionChanged: (sel) {
-              AudioService.instance.playTap();
-              setState(() => _difficulty = sel.first);
-              _startQuiz();
-            },
           ),
           const SizedBox(height: 10),
           Row(
@@ -286,6 +314,34 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
             ),
           ),
           const SizedBox(height: 10),
+          if (question.maskedWord != null) ...[
+            Container(
+              key: const Key('spelling_masked_word'),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: _solvedCurrent
+                      ? const Color(0xFF2E855B)
+                      : const Color(0xFFE9B949),
+                  width: 2.5,
+                ),
+              ),
+              child: Text(
+                _solvedCurrent
+                    ? question.target.word.split('').join(' ')
+                    : question.maskedWord!,
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 3,
+                  color: Color(0xFF2D2640),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
           Text(
             _feedback,
             key: const Key('spelling_feedback_text'),
@@ -313,7 +369,7 @@ class _SpellingTestScreenState extends State<SpellingTestScreen> {
                       child: _ChoiceButton(
                         word: choice,
                         isCorrect:
-                            _solvedCurrent && choice == question.target.word,
+                            _solvedCurrent && choice == question.correctChoice,
                         isWrong: _wrongSelections.contains(choice),
                         onPressed: () => _selectChoice(choice),
                       ),

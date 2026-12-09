@@ -44,6 +44,27 @@ void main() {
       expect(res.isDraw, isTrue);
     });
 
+    test('vanishing mode keeps at most 3 marks per player', () {
+      final board = List<PlayerMark?>.filled(9, null);
+      final queue = <int>[];
+      expect(
+        TicTacToeLogic.applyVanishingMove(board, queue, PlayerMark.x, 0),
+        isNull,
+      );
+      TicTacToeLogic.applyVanishingMove(board, queue, PlayerMark.x, 2);
+      TicTacToeLogic.applyVanishingMove(board, queue, PlayerMark.x, 4);
+      final cleared = TicTacToeLogic.applyVanishingMove(
+        board,
+        queue,
+        PlayerMark.x,
+        6,
+      );
+      expect(cleared, 0);
+      expect(board[0], isNull);
+      expect(board[6], PlayerMark.x);
+      expect(queue, [2, 4, 6]);
+    });
+
     test('smart bot takes winning move before blocking', () {
       final board = [
         PlayerMark.o,
@@ -186,6 +207,23 @@ void main() {
       );
       expect(quiz.length, 20);
     });
+
+    test('missingLetter mode generates masked word and 4 unique letter choices', () {
+      final quiz = SpellingLogic.buildQuiz(
+        SpellingDifficulty.starter,
+        mode: SpellingMode.missingLetter,
+        random: Random(11),
+      );
+      expect(quiz.length, 20);
+      for (final q in quiz) {
+        expect(q.maskedWord, contains('_'));
+        expect(q.missingLetter, isNotNull);
+        expect(q.missingLetter!.length, 1);
+        expect(q.choices.length, 4);
+        expect(q.choices.toSet().length, 4);
+        expect(q.choices, contains(q.missingLetter));
+      }
+    });
   });
 
   group('Audio and artwork assets', () {
@@ -222,6 +260,15 @@ void main() {
         'assets/images/memory/owl.png',
         'assets/images/memory/blossom.png',
         'assets/images/memory/donut.png',
+        'assets/images/pets/starlight_puff.png',
+        'assets/images/pets/blossom_unicorn.png',
+        'assets/images/pets/cozy_cat.png',
+        'assets/images/pets/berry_bear.png',
+        'assets/images/pets/cloud_dragon.png',
+        'assets/images/pets/scholar_owl.png',
+        'assets/images/pets/glam_kitty.png',
+        'assets/images/pets/blossom_bunny.png',
+        'assets/images/pets/moon_butterfly.png',
       ];
       for (final path in assets) {
         expect(File(path).existsSync(), isTrue, reason: 'Missing asset: $path');

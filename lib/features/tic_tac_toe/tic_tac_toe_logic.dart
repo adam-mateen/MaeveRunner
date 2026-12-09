@@ -101,4 +101,22 @@ class TicTacToeLogic {
     }
     return null;
   }
+
+  /// Applies a move in No-Tie (3-mark vanishing) mode, removing the oldest mark
+  /// if [queue] already has 3 marks. Returns the cleared index, if any.
+  static int? applyVanishingMove(
+    List<PlayerMark?> board,
+    List<int> queue,
+    PlayerMark mark,
+    int index,
+  ) {
+    int? removed;
+    if (queue.length >= 3) {
+      removed = queue.removeAt(0);
+      board[removed] = null;
+    }
+    board[index] = mark;
+    queue.add(index);
+    return removed;
+  }
 }

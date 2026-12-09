@@ -24,6 +24,11 @@ class _DreamHouseScreenState extends State<DreamHouseScreen> {
   Offset _avatarNormPos = const Offset(0.50, 0.80);
   AvatarPose _pose = AvatarPose.standing;
   bool _facingLeft = false;
+  Offset _twinNormPos = const Offset(0.32, 0.82);
+  AvatarPose _twinPose = AvatarPose.standing;
+  bool _twinFacingLeft = false;
+  bool _activeTwin = false;
+  String? _draggingDecorId;
   bool _decorateMode = false;
   double _twinklePhase = 0.0;
 
@@ -105,17 +110,88 @@ class _DreamHouseScreenState extends State<DreamHouseScreen> {
       }
     }
 
-    // Otherwise walk Avatar to tapped floor spot.
+    // Otherwise walk active Avatar (or Twin) to tapped floor spot.
     final clamped = DreamHouseLogic.clampWalkTarget(
       house.activeScene,
       Offset(nx, ny),
     );
     AudioService.instance.playStep();
     setState(() {
-      _facingLeft = clamped.dx < _avatarNormPos.dx;
-      _avatarNormPos = clamped;
-      _pose = AvatarPose.standing;
+      if (house.twinEnabled && _activeTwin) {
+        _twinFacingLeft = clamped.dx < _twinNormPos.dx;
+        _twinNormPos = clamped;
+        _twinPose = AvatarPose.standing;
+      } else {
+        _facingLeft = clamped.dx < _avatarNormPos.dx;
+        _avatarNormPos = clamped;
+        _pose = AvatarPose.standing;
+      }
     });
+  }
+
+  void _startDecorDrag(
+    Offset localPos,
+    Size stageSize,
+    DreamHouseState house,
+  ) {
+    if (!_decorateMode) return;
+    final nx = (localPos.dx / stageSize.width).clamp(0.0, 1.0);
+    final ny = (localPos.dy / stageSize.height).clamp(0.0, 1.0);
+    final items = house.activeScene == HouseScene.exterior
+        ? house.exteriorItems
+        : house.bedroomItems;
+    String? bestId;
+    var bestDist = 0.12;
+    for (final item in items) {
+      final d = (Offset(item.x, item.y) - Offset(nx, ny)).distance;
+      if (d < bestDist) {
+        bestDist = d;
+        bestId = item.instanceId;
+      }
+    }
+    if (bestId != null) {
+      AudioService.instance.playTap();
+      setState(() => _draggingDecorId = bestId);
+    }
+  }
+
+  void _updateDecorDrag(
+    Offset localPos,
+    Size stageSize,
+    DreamHouseState house,
+  ) {
+    final dragId = _draggingDecorId;
+    if (!_decorateMode || dragId == null) return;
+    final nx = (localPos.dx / stageSize.width).clamp(0.0, 1.0);
+    final ny = (localPos.dy / stageSize.height).clamp(0.0, 1.0);
+    if (house.activeScene == HouseScene.exterior) {
+      final updated = [
+        for (final item in house.exteriorItems)
+          if (item.instanceId == dragId)
+            item.copyWith(
+              x: nx.clamp(0.10, 0.90),
+              y: ny.clamp(0.74, 0.92),
+            )
+          else
+            item,
+      ];
+      _saveHouse(house.copyWith(exteriorItems: updated));
+    } else {
+      final updated = [
+        for (final item in house.bedroomItems)
+          if (item.instanceId == dragId)
+            () {
+              final clamped = DreamHouseLogic.clampDecorPosition(
+                item.category,
+                Offset(nx, ny),
+              );
+              return item.copyWith(x: clamped.dx, y: clamped.dy);
+            }()
+          else
+            item,
+      ];
+      _saveHouse(house.copyWith(bedroomItems: updated));
+    }
   }
 
   void _addDecor(
@@ -256,7 +332,21 @@ class _DreamHouseScreenState extends State<DreamHouseScreen> {
                     selected: _decorateMode,
                     onSelected: (v) {
                       AudioService.instance.playTap();
-                      setState(() => _decorateMode = v);
+                      setState(() {
+                        _decorateMode = v;
+                        _draggingDecorId = null;
+                      });
+                    },
+                  ),
+                  FilterChip(
+                    key: const Key('house_twin_toggle'),
+                    avatar: const Icon(Icons.people_alt_rounded, size: 18),
+                    label: Text(house.twinEnabled ? 'Twin On' : 'Add Twin'),
+                    selected: house.twinEnabled,
+                    onSelected: (v) {
+                      AudioService.instance.playTap();
+                      _saveHouse(house.copyWith(twinEnabled: v));
+                      if (!v) setState(() => _activeTwin = false);
                     },
                   ),
                 ],
@@ -284,6 +374,23 @@ class _DreamHouseScreenState extends State<DreamHouseScreen> {
                               stageSize,
                               house,
                             ),
+                            onPanStart: _decorateMode
+                                ? (d) => _startDecorDrag(
+                                    d.localPosition,
+                                    stageSize,
+                                    house,
+                                  )
+                                : null,
+                            onPanUpdate: _decorateMode
+                                ? (d) => _updateDecorDrag(
+                                    d.localPosition,
+                                    stageSize,
+                                    house,
+                                  )
+                                : null,
+                            onPanEnd: _decorateMode
+                                ? (_) => setState(() => _draggingDecorId = null)
+                                : null,
                             child: Stack(
                               children: [
                                 Positioned.fill(
@@ -309,7 +416,13 @@ class _DreamHouseScreenState extends State<DreamHouseScreen> {
                                       avatarHeight * 0.88,
                                   width: avatarWidth,
                                   height: avatarHeight,
-                                  child: IgnorePointer(
+                                  child: GestureDetector(
+                                    onTap: house.twinEnabled
+                                        ? () {
+                                            AudioService.instance.playTap();
+                                            setState(() => _activeTwin = false);
+                                          }
+                                        : null,
                                     child: AvatarView(
                                       config: avatar,
                                       pose: _pose,
@@ -317,6 +430,31 @@ class _DreamHouseScreenState extends State<DreamHouseScreen> {
                                     ),
                                   ),
                                 ),
+                                if (house.twinEnabled)
+                                  AnimatedPositioned(
+                                    duration: const Duration(milliseconds: 280),
+                                    curve: Curves.easeOutCubic,
+                                    left: (_twinNormPos.dx * stageSize.width) -
+                                        avatarWidth / 2,
+                                    top: (_twinNormPos.dy * stageSize.height) -
+                                        avatarHeight * 0.88,
+                                    width: avatarWidth,
+                                    height: avatarHeight,
+                                    child: GestureDetector(
+                                      key: const Key('house_twin_avatar'),
+                                      onTap: () {
+                                        AudioService.instance.playTap();
+                                        setState(() => _activeTwin = true);
+                                      },
+                                      child: AvatarView(
+                                        config: AvatarConfig.fromJson(
+                                          house.twinAvatar,
+                                        ),
+                                        pose: _twinPose,
+                                        facingLeft: _twinFacingLeft,
+                                      ),
+                                    ),
+                                  ),
                                 if (house.activeScene == HouseScene.bedroom)
                                   Positioned(
                                     right: stageSize.width * 0.05,
@@ -454,6 +592,17 @@ class _DecorateTray extends StatelessWidget {
                     label: const Text('+ Picture'),
                     onPressed: () =>
                         onAddDecor('pic_star', DecorCategory.wallPicture),
+                  ),
+                  const SizedBox(width: 8),
+                  ActionChip(
+                    key: const Key('decor_bed_frame_chip'),
+                    avatar: const Icon(Icons.king_bed_rounded),
+                    label: Text('Frame: ${house.bedFrame.label}'),
+                    onPressed: () {
+                      final next = BedFrameId.values[
+                          (house.bedFrame.index + 1) % BedFrameId.values.length];
+                      onUpdateHouse(house.copyWith(bedFrame: next));
+                    },
                   ),
                   const SizedBox(width: 8),
                   ActionChip(

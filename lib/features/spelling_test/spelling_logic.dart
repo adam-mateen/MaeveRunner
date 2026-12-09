@@ -8,6 +8,14 @@ enum SpellingDifficulty {
   final String label;
 }
 
+enum SpellingMode {
+  wholeWord(label: 'Whole Word'),
+  missingLetter(label: 'Missing Letter');
+
+  const SpellingMode({required this.label});
+  final String label;
+}
+
 class SpellingWord {
   const SpellingWord({
     required this.word,
@@ -21,10 +29,19 @@ class SpellingWord {
 }
 
 class SpellingQuestion {
-  const SpellingQuestion({required this.target, required this.choices});
+  const SpellingQuestion({
+    required this.target,
+    required this.choices,
+    this.maskedWord,
+    this.missingLetter,
+  });
 
   final SpellingWord target;
   final List<String> choices;
+  final String? maskedWord;
+  final String? missingLetter;
+
+  String get correctChoice => missingLetter ?? target.word;
 }
 
 /// Pure Dart word bank (110 words) and quiz builder for Spell Fun.
@@ -597,6 +614,7 @@ class SpellingLogic {
 
   static List<SpellingQuestion> buildQuiz(
     SpellingDifficulty difficulty, {
+    SpellingMode mode = SpellingMode.wholeWord,
     int questionCount = defaultRoundLength,
     Random? random,
   }) {
@@ -607,6 +625,29 @@ class SpellingLogic {
 
     filtered.shuffle(rng);
     final selected = filtered.take(questionCount.clamp(1, filtered.length));
+
+    if (mode == SpellingMode.missingLetter) {
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      return selected.map((entry) {
+        final word = entry.word;
+        final hideIndex = word.length > 2 ? 1 + rng.nextInt(word.length - 1) : 0;
+        final answer = word[hideIndex];
+        final masked = [
+          for (var i = 0; i < word.length; i++) i == hideIndex ? '_' : word[i],
+        ].join(' ');
+        final pool = <String>{answer};
+        while (pool.length < 4) {
+          pool.add(alphabet[rng.nextInt(alphabet.length)]);
+        }
+        final choices = pool.toList()..shuffle(rng);
+        return SpellingQuestion(
+          target: entry,
+          choices: choices,
+          maskedWord: masked,
+          missingLetter: answer,
+        );
+      }).toList();
+    }
 
     return selected.map((entry) {
       final choices = <String>[entry.word, ...entry.distractors]..shuffle(rng);

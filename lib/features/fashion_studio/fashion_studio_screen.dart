@@ -88,6 +88,63 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
     );
   }
 
+  void _openCloset() {
+    AudioService.instance.playTap();
+    final saved = AvatarConfig.fromJson(
+      ProgressService.instance.state.value.avatar,
+    ).savedShirts;
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'My Closet (${saved.length})',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (saved.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('Save a shirt design first to fill your closet!'),
+                )
+              else
+                SizedBox(
+                  height: 120,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: saved.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (_, idx) {
+                      final s = saved[idx];
+                      return ActionChip(
+                        key: Key('closet_shirt_$idx'),
+                        avatar: CircleAvatar(
+                          backgroundColor: Color(s.baseColorValue),
+                        ),
+                        label: Text('${s.cut.label} • ${s.pattern.label}'),
+                        onPressed: () {
+                          _updateDraft(s);
+                          Navigator.of(ctx).pop();
+                        },
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final challenge = FashionLogic.challenges[_challengeIndex];
@@ -98,25 +155,39 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
       maxWidth: 980,
       body: Column(
         children: [
-          SegmentedButton<bool>(
-            key: const Key('fashion_mode_selector'),
-            segments: const [
-              ButtonSegment(
-                value: false,
-                label: Text('Free Design'),
-                icon: Icon(Icons.brush_rounded),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SegmentedButton<bool>(
+                key: const Key('fashion_mode_selector'),
+                segments: const [
+                  ButtonSegment(
+                    value: false,
+                    label: Text('Free Design'),
+                    icon: Icon(Icons.brush_rounded),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text('Challenge'),
+                    icon: Icon(Icons.emoji_events_rounded),
+                  ),
+                ],
+                selected: {_challengeMode},
+                onSelectionChanged: (sel) {
+                  AudioService.instance.playTap();
+                  setState(() => _challengeMode = sel.first);
+                },
               ),
-              ButtonSegment(
-                value: true,
-                label: Text('Challenge'),
-                icon: Icon(Icons.emoji_events_rounded),
+              ActionChip(
+                key: const Key('fashion_closet_button'),
+                avatar: const Icon(Icons.checkroom_rounded, size: 18),
+                label: const Text('My Closet'),
+                onPressed: _openCloset,
               ),
             ],
-            selected: {_challengeMode},
-            onSelectionChanged: (sel) {
-              AudioService.instance.playTap();
-              setState(() => _challengeMode = sel.first);
-            },
           ),
           if (_challengeMode) ...[
             const SizedBox(height: 8),
