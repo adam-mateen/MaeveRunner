@@ -112,6 +112,42 @@ class MazeGrid {
     }
     return const [];
   }
+
+  /// Picks up to [count] cells guaranteed reachable from [start] without
+  /// passing through [goal] first, preferring scenic side-branch cells.
+  List<MazePoint> pickReachableDewdrops({int count = 3, Random? random}) {
+    final rng = random ?? Random();
+    final optimalSet = shortestPath(start, goal).toSet();
+
+    // BFS from start stopping at goal so every candidate is reachable pre-win.
+    final queue = Queue<MazePoint>()..add(start);
+    final visited = <MazePoint>{start};
+    final sideCandidates = <MazePoint>[];
+    final fallbackCandidates = <MazePoint>[];
+
+    while (queue.isNotEmpty) {
+      final current = queue.removeFirst();
+      if (current != start && current != goal) {
+        if (optimalSet.contains(current)) {
+          fallbackCandidates.add(current);
+        } else {
+          sideCandidates.add(current);
+        }
+      }
+      if (current == goal) continue;
+      for (final dir in MazeDirection.values) {
+        if (!canMove(current, dir)) continue;
+        final next = step(current, dir);
+        if (visited.add(next)) {
+          queue.add(next);
+        }
+      }
+    }
+
+    sideCandidates.shuffle(rng);
+    fallbackCandidates.shuffle(rng);
+    return [...sideCandidates, ...fallbackCandidates].take(count).toList();
+  }
 }
 
 /// Generates a perfect, guaranteed-solvable maze using randomized DFS.

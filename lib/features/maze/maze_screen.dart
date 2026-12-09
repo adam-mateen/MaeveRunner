@@ -98,17 +98,7 @@ class _MazeScreenState extends State<MazeScreen>
 
   void _newMaze() {
     final maze = MazeGenerator.generate(_difficulty.size, _difficulty.size);
-    final optimalSet = maze.shortestPath(maze.start, maze.goal).toSet();
-    final sideCells = <MazePoint>[];
-    for (var r = 0; r < maze.rows; r++) {
-      for (var c = 0; c < maze.cols; c++) {
-        final pt = MazePoint(r, c);
-        if (pt != maze.start && pt != maze.goal && !optimalSet.contains(pt)) {
-          sideCells.add(pt);
-        }
-      }
-    }
-    sideCells.shuffle(math.Random());
+    final dewdrops = maze.pickReachableDewdrops(count: 3);
 
     setState(() {
       _maze = maze;
@@ -119,7 +109,7 @@ class _MazeScreenState extends State<MazeScreen>
         ..add(_player);
       _gems
         ..clear()
-        ..addAll(sideCells.take(3));
+        ..addAll(dewdrops);
       _collectedGems.clear();
       _hintPath = const [];
       _moves = 0;
@@ -203,7 +193,7 @@ class _MazeScreenState extends State<MazeScreen>
     if (touched == null) return;
     final manhattan =
         (touched.row - _player.row).abs() + (touched.col - _player.col).abs();
-    _isDraggingRunner = manhattan <= 1;
+    _isDraggingRunner = manhattan <= 2;
     if (_isDraggingRunner && touched != _player) {
       _stepToward(touched);
     }
@@ -218,7 +208,7 @@ class _MazeScreenState extends State<MazeScreen>
 
   void _stepToward(MazePoint target) {
     final path = _maze.shortestPath(_player, target);
-    if (path.length >= 2 && path.length <= 5) {
+    if (path.length >= 2 && path.length <= 12) {
       for (var i = 1; i < path.length; i++) {
         _advanceTo(path[i]);
         if (_won) break;
